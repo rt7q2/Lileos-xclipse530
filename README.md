@@ -1,6 +1,6 @@
 <div align="center">
 
-# Osman-xclipse530
+# Lileos-xclipse530
 
 **Unofficial RADV Vulkan driver for Samsung Xclipse 530**
 
