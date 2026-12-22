@@ -74,7 +74,7 @@ Include the game, emulator, file used and a log.
 ## 🙏 Credits
 - [JimVulkan](https://github.com/JimVulkan) for radv-xclipse
 - [Mesa](https://mesa3d.org) developers for RADV, ACO and NIR
-- Build changes prepared with AI assistance
+- Build changes prepared with me 😄
 
 ## 📄 License
 Upstream Xclipse changes are MIT licensed, Copyright 2026 JimVulkan.
