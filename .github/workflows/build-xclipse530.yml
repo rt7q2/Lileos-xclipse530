@@ -1,0 +1,46 @@
+name: build-xclipse530
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: upstream branch, tag or commit
+        default: main
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: JimVulkan/radv-xclipse
+          ref: ${{ inputs.ref }}
+          fetch-depth: 0
+      - uses: nttld/setup-ndk@v1
+        id: ndk
+        with:
+          ndk-version: r29
+      - name: Tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y glslang-tools ninja-build
+          pip install --break-system-packages meson mako packaging
+      - name: Patches
+        run: |
+          echo ZGlmZiAtLWdpdCBhL2J1aWxkLnNoIGIvYnVpbGQuc2gKaW5kZXggMTg1NTBiNS4uMDkxNDk1OSAxMDA3NTUKLS0tIGEvYnVpbGQuc2gKKysrIGIvYnVpbGQuc2gKQEAgLTY0LDcgKzY0LDcgQEAgRU9GCiAKICMgUEdPOiBwZ28vcmFkdi5wcm9mZGF0YSB3YXMgdHJhaW5lZCBvbiB0aGlzIGV4YWN0IHNvdXJjZSAoWGNsaXBzZSA5MjAsIHByb2JlcyBhbmQgQ1RTIHN1YnNldHMpLgogIyBCdWlsdCB3aXRoIFRoaW5MVE8gYXMgaXQgd2FzIG1lYXN1cmVkLiBOT19QR089MSBidWlsZHMgd2l0aG91dCBib3RoLgotRkxBR1M9IictbWFyY2g9YXJtdjguMi1hJyIKK0ZMQUdTPSInLW1hcmNoPWFybXY4LjItYScsICctbXR1bmU9Y29ydGV4LWE3OCciCiBMVE89CiBpZiBbIC1mIHBnby9yYWR2LnByb2ZkYXRhIF0gJiYgWyAteiAiJHtOT19QR086LX0iIF07IHRoZW4KICAgIGNhc2UgIiRIT1NUIiBpbiB3aW5kb3dzLSopIFBST0Y9IiQocHdkIC1XKS9wZ28vcmFkdi5wcm9mZGF0YSIgOzsgKikgUFJPRj0iJChwd2QpL3Bnby9yYWR2LnByb2ZkYXRhIiA7OyBlc2FjCkBAIC03NCw3ICs3NCw3IEBAIGZpCiAKIGlmIFsgISAtZiAiJEJVSUxEL2J1aWxkLm5pbmphIiBdOyB0aGVuCiAgICBtZXNvbiBzZXR1cCAiJEJVSUxEIiAtLWNyb3NzLWZpbGUgIiRCVUlMRC9jcm9zcy5pbmkiIFwKLSAgICAgIC1EYnVpbGR0eXBlPWRlYnVnb3B0aW1pemVkIC1EYl9uZGVidWc9dHJ1ZSBcCisgICAgICAtRGJ1aWxkdHlwZT1kZWJ1Z29wdGltaXplZCAtRG9wdGltaXphdGlvbj0zIC1EYl9uZGVidWc9dHJ1ZSBcCiAgICAgICAtRHBsYXRmb3Jtcz1hbmRyb2lkIC1EcGxhdGZvcm0tc2RrLXZlcnNpb249MzQgLURhbmRyb2lkLXN0dWI9dHJ1ZSAtRGFuZHJvaWQtc3RyaWN0PWZhbHNlIFwKICAgICAgIC1EYW5kcm9pZC1saWJiYWNrdHJhY2U9ZGlzYWJsZWQgXAogICAgICAgLUR2dWxrYW4tZHJpdmVycz1hbWQgLURnYWxsaXVtLWRyaXZlcnM9IC1EdnVsa2FuLWxheWVycz0gLUR0b29scz0gXAo= | base64 -d > /tmp/1.patch
+          echo ZGlmZiAtLWdpdCBhL3NyYy9hbWQvdnVsa2FuL3JhZHZfY21kX2J1ZmZlci5jIGIvc3JjL2FtZC92dWxrYW4vcmFkdl9jbWRfYnVmZmVyLmMKaW5kZXggNDE0ZGRlMy4uMTIzYWY3ZiAxMDA2NDQKLS0tIGEvc3JjL2FtZC92dWxrYW4vcmFkdl9jbWRfYnVmZmVyLmMKKysrIGIvc3JjL2FtZC92dWxrYW4vcmFkdl9jbWRfYnVmZmVyLmMKQEAgLTgyNzksNyArODI3OSw3IEBAIHJhZHZfeGNsaXBzZV96cHBfa2luZHMoY29uc3Qgc3RydWN0IHJhZHZfcGh5c2ljYWxfZGV2aWNlICpwZGV2KQogICAgcmV0dXJuIHY7CiB9CiAKLS8qIFhjbGlwc2U6IGZvcmNlZCBWUlMgaXMgb2ZmIGJ5IGRlZmF1bHQ7IFJBRFZfWENMSVBTRV9WUlM9MngxfDJ4MnxvZmYgLyBkZWJ1Zy5yYWR2X3hjbGlwc2VfdnJzIG1ha2VzCisvKiBYY2xpcHNlOiBmb3JjZWQgVlJTIGlzIG9mZiBieSBkZWZhdWx0IGV4Y2VwdCBvbiB0aGUgNTMwIGluIHRoaXMgYnVpbGQ7IFJBRFZfWENMSVBTRV9WUlM9MngxfDJ4MnxvZmYgLyBkZWJ1Zy5yYWR2X3hjbGlwc2VfdnJzIG1ha2VzCiAgKiBkZXB0aC10ZXN0ZWQgM0QgZHJhd3Mgc2hhZGUgYXQgdGhhdCByYXRlLiBBbiBleHBlbnNpdmUgZGVwdGgtdGVzdGVkIHNoYWRlciB0YWtlcyAyOCUgKDk2MCkgdG8gNjYlCiAgKiAoNTUwKSBsZXNzIHRpbWUgYXQgMngyLCBhbmQgY2hlYXAgcGFzc2VzIHN0YXkgd2l0aGluIGEgZmV3IHBlcmNlbnQuIDF4MiBpcyByZWZ1c2VkOiBpdCBsb3NlcyB0aGUgWlBQIHdpbgogICogb24gYSBHLWJ1ZmZlciAoMC40NSB0byAwLjc2IG1zIG9uIHRoZSA1MzApLiBSQURWX0ZPUkNFX1ZSUyBkb2VzIG5vdGhpbmcgb24gdGhlIDUzMCwgc28gdGhpcyBwcm9ncmFtcwpAQCAtODI5Nyw2ICs4Mjk3LDkgQEAgcmFkdl94Y2xpcHNlX3Zyc19yYXRlKGNvbnN0IHN0cnVjdCByYWR2X3BoeXNpY2FsX2RldmljZSAqcGRldikKICNlbmRpZgogICAgICAgY29uc3QgdW5zaWduZWQgbW9kZWwgPSBwZGV2LT5pbmZvLnhjbGlwc2VfbW9kZWw7CiAgICAgICB2ID0gMDsKKyAgICAgIC8qIFBlcmZvcm1hbmNlIGJ1aWxkOiAyeDIgYnkgZGVmYXVsdCBvbiB0aGUgNTMwOyAib2ZmIiByZXN0b3JlcyBmdWxsIHJhdGUuICovCisgICAgICBpZiAobW9kZWwgPT0gQUNfWENMSVBTRV81MzAgJiYgIShlICYmIGVbMF0pKQorICAgICAgICAgZSA9ICIyeDIiOwogICAgICAgaWYgKG1vZGVsICE9IEFDX1hDTElQU0VfTk9ORSAmJiBlICYmIGVbMF0pCiAgICAgICAgICB2ID0gZVswXSA9PSAnMicgJiYgZVsxXSA9PSAneCcgPyAoZVsyXSA9PSAnMicgPyAzIDogZVsyXSA9PSAnMScgPyAxIDogMCkgOiAwOwogICAgfQo= | base64 -d > /tmp/2.patch
+          git apply /tmp/1.patch
+          git apply --check /tmp/2.patch
+      - name: Build full-resolution driver
+        run: |
+          ./build.sh "${{ steps.ndk.outputs.ndk-path }}"
+          mkdir out
+          mv dist/*.zip out/radv-xclipse530-perf.zip
+      - name: Build VRS 2x2 driver
+        run: |
+          git apply /tmp/2.patch
+          sed -i "s/'RADV Xclipse (/'RADV Xclipse VRS2x2 (/" android/package.py
+          ./build.sh "${{ steps.ndk.outputs.ndk-path }}"
+          mv dist/*.zip out/radv-xclipse530-perf-vrs.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: xclipse530-drivers
+          path: out/*.zip
