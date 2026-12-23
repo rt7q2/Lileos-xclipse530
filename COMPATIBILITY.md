@@ -1,6 +1,11 @@
 # 🎮 Compatibility
-Galaxy A55. Informal results, not compared against upstream.
 
-| Game | FPS | Version |
-|---|---|---|
-| The Witcher 3 | 20–30 | v0.1.0 |
+Tested on **Samsung Galaxy A55** (Xclipse 530)
+
+| Game | FPS | Status | Version | Date |
+|---|:---:|:---:|:---:|:---:|
+| The Witcher 3 | 20–30 | 🟡 Playable | v0.1.0 | 2026-12-23 |
+
+**Status:** 🟢 Great · 🟡 Playable · 🟠 Poor · 🔴 Broken
+
+> Informal results, not compared against the upstream driver.
