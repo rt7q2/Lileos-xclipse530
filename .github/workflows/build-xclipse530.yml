@@ -11,7 +11,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-              repository: rt7q2/radv-xclipse
+          repository: JimVulkan/radv-xclipse
           ref: ${{ inputs.ref }}
           fetch-depth: 0
       - uses: nttld/setup-ndk@v1
@@ -31,13 +31,14 @@ jobs:
           git apply --check /tmp/2.patch
       - name: Build full-resolution driver
         run: |
+          sed -i "s/'RADV Xclipse (/'Lileos Xclipse530 (/" android/package.py
           ./build.sh "${{ steps.ndk.outputs.ndk-path }}"
           mkdir out
           mv dist/*.zip out/radv-xclipse530-perf.zip
       - name: Build VRS 2x2 driver
         run: |
           git apply /tmp/2.patch
-          sed -i "s/'RADV Xclipse (/'RADV Xclipse VRS2x2 (/" android/package.py
+          sed -i "s/'Lileos Xclipse530 (/'Lileos Xclipse530 VRS2x2 (/" android/package.py
           ./build.sh "${{ steps.ndk.outputs.ndk-path }}"
           mv dist/*.zip out/radv-xclipse530-perf-vrs.zip
       - uses: actions/upload-artifact@v4
