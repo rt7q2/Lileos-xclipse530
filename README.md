@@ -9,38 +9,41 @@
 ![API](https://img.shields.io/badge/API-Vulkan-A41E22)
 ![Status](https://img.shields.io/badge/Status-Experimental-orange)
 
-[**⬇️ Download latest release**](https://github.com/rt7q2/Osman-xclipse530/releases/latest)
+[**⬇️ Download**](https://github.com/rt7q2/Osman-xclipse530/releases) ·
+[**🎮 Compatibility**](COMPATIBILITY.md) ·
+[**🐞 Report a bug**](https://github.com/rt7q2/Osman-xclipse530/issues)
 
 </div>
 
 ---
 
+> [!NOTE]
 > Derived from [JimVulkan/radv-xclipse](https://github.com/JimVulkan/radv-xclipse),
 > a port of [Mesa](https://mesa3d.org) RADV to Samsung Xclipse GPUs.
 > The driver work belongs to the upstream authors.
 > This project is not affiliated with or endorsed by them, Samsung or AMD.
 
 ## 📱 Target device
-| | |
+| Component | Details |
 |---|---|
 | **Phone** | Samsung Galaxy A55 (SM-A556E) |
 | **SoC** | Exynos 1480 (s5e8845) |
 | **GPU** | Xclipse 530 (TITAN) |
 
-## ⚡ Changes in this build
+## ⚡ What's different
 | Change | Purpose |
 |---|---|
 | `-O3` optimization | Aims to lower driver CPU overhead |
 | `-mtune=cortex-a78` | Tuned for the performance cores |
-| VRS 2x2 by default (VRS variant) | Less GPU work in heavy scenes, less sharpness |
+| VRS 2x2 by default (VRS variant) | Less GPU work in heavy scenes, at some loss of sharpness |
 
-> Performance gains over upstream have not been measured yet.
+Performance gains over upstream have not been measured yet.
 
 ## 📦 Downloads
 | File | Best for |
 |---|---|
 | `radv-xclipse530-perf.zip` | Image quality |
-| `radv-xclipse530-perf-vrs.zip` | Higher frame rate in GPU-heavy games |
+| `radv-xclipse530-perf-vrs.zip` | Higher frame rates in GPU-heavy games |
 
 ## 🛠️ Installation
 1. Download a zip from [Releases](https://github.com/rt7q2/Osman-xclipse530/releases). **Do not extract it.**
@@ -66,17 +69,15 @@ Set with `adb shell setprop <name> <value>`, then restart the app.
 - No hardware ray tracing on the Xclipse 530.
 - Mesh and task shaders have had limited upstream testing.
 - GPU hangs can occur. Reboot the phone before trying again.
-- 
-## 🎮 Compatibility
-See [tested games and results](COMPATIBILITY.md).
+
 ## 🐞 Bug reports
 Report problems with this build **in this repository**, not upstream.
 Include the game, emulator, file used and a log.
 
 ## 🙏 Credits
-- [JimVulkan](https://github.com/JimVulkan) for radv-xclipse
-- [Mesa](https://mesa3d.org) developers for RADV, ACO and NIR
-- Build changes prepared with me 😄
+- [JimVulkan](https://github.com/JimVulkan): radv-xclipse
+- [Mesa](https://mesa3d.org) developers: RADV, ACO and NIR
+- [rt7q2](https://github.com/rt7q2): build and packaging
 
 ## 📄 License
 Upstream Xclipse changes are MIT licensed, Copyright 2026 JimVulkan.
