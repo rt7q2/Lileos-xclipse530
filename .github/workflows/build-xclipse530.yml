@@ -11,7 +11,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          repository: rt7q2/radv-xclipse
+          repository: JimVulkan/radv-xclipse
           ref: ${{ inputs.ref }}
           fetch-depth: 0
       - uses: nttld/setup-ndk@v1
