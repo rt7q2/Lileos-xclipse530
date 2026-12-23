@@ -10,7 +10,7 @@
 ![Status](https://img.shields.io/badge/Status-Experimental-orange)
 
 [**⬇️ Download**](https://github.com/rt7q2/Osman-xclipse530/releases) ·
-[**🎮 Compatibility**](COMPATIBILITY.md) ·
+[**🎮 Compatibility**](#-compatibility) ·
 [**🐞 Report a bug**](https://github.com/rt7q2/Osman-xclipse530/issues)
 
 </div>
@@ -70,6 +70,41 @@ Set with `adb shell setprop <name> <value>`, then restart the app.
 - Mesh and task shaders have had limited upstream testing.
 - GPU hangs can occur. Reboot the phone before trying again.
 
+## 🎮 Compatibility
+
+Tested on **Galaxy A55 (SM-A556E)**
+
+| Game | FPS | Status | Build | Resolution |
+|---|:---:|:---:|:---:|:---:|
+| The Witcher 3 | 20–30 | 🟡 Playable | — | — |
+
+<details>
+<summary><b>Status legend</b></summary>
+
+| Status | Meaning |
+|---|---|
+| 🟢 Great | Smooth, no notable issues |
+| 🟡 Playable | Playable with lower frame rates or minor issues |
+| 🟠 Poor | Runs, but with serious problems |
+| 🔴 Broken | Crashes or does not start |
+
+</details>
+
+<details>
+<summary><b>➕ Submit your result</b></summary>
+
+Open an [issue](https://github.com/rt7q2/Osman-xclipse530/issues/new) with:
+
+- Game and graphics API (DX11 / DX12 / Vulkan)
+- Emulator and version
+- Build used (`perf` / `perf-vrs`)
+- Resolution and graphics settings
+- Average FPS and any problems
+
+</details>
+
+> Informal results, not compared against the upstream driver.
+
 ## 🐞 Bug reports
 Report problems with this build **in this repository**, not upstream.
 Include the game, emulator, file used and a log.
@@ -77,7 +112,7 @@ Include the game, emulator, file used and a log.
 ## 🙏 Credits
 - [JimVulkan](https://github.com/JimVulkan): radv-xclipse
 - [Mesa](https://mesa3d.org) developers: RADV, ACO and NIR
-- [rt7q2](https://github.com/rt7q2): build and packaging
+- Build changes prepared with me 😄
 
 ## 📄 License
 Upstream Xclipse changes are MIT licensed, Copyright 2026 JimVulkan.
