@@ -66,7 +66,9 @@ Set with `adb shell setprop <name> <value>`, then restart the app.
 - No hardware ray tracing on the Xclipse 530.
 - Mesh and task shaders have had limited upstream testing.
 - GPU hangs can occur. Reboot the phone before trying again.
-
+- 
+## 🎮 Compatibility
+See [tested games and results](COMPATIBILITY.md).
 ## 🐞 Bug reports
 Report problems with this build **in this repository**, not upstream.
 Include the game, emulator, file used and a log.
