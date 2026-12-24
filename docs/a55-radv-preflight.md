@@ -76,3 +76,7 @@ su -c 'chmod 755 /data/local/tmp/a55-syncobj-probe && /data/local/tmp/a55-syncob
 Expected output fields include `BINARY_SYNC`, `TIMELINE_SYNC`, and
 `GPU_SUBMISSION=NOT_TESTED`. Preserve the full output, including any errno
 values. A failure is useful evidence; do not retry by submitting GPU work.
+
+## Additional libdrm initialization query
+
+The probe also mirrors libdrm's exact legacy `GB_ADDR_CONFIG` query: `AMDGPU_INFO_READ_MMR_REG`, dword offset `0x263e`, one value, instance `0xffffffff`, flags zero. The Samsung kernel source whitelists this register and returns its cached `adev->gfx.config.gb_addr_config` value for the Vangogh Lite ASIC. The ioctl temporarily brackets the query with gfx-off control, but does not submit a command buffer or read an arbitrary register. Its result is printed as `LIBDRM_GB_ADDR_CONFIG`.
