@@ -114,3 +114,17 @@ The Samsung Vangogh Lite source provides two distinct stages:
 The source configures four compute rings and the queue-acquire policy selects up to four compute queues for this Vangogh Lite topology. The phone's `COMPUTE_AVAILABLE_RINGS=0x07` therefore indicates three scheduler-ready compute ring entries at query time. A plausible explanation is that one ring was disabled by the later IB self-test, but this is **not proven** by the current logs. The count-based mask does not identify the failed ring slot.
 
 The previous statement that the count itself proves all three rings passed the kernel's initial ring test was too strong. The accurate claim is that three entries remained scheduler-ready after the driver's readiness/self-test handling. The kernel log should be checked specifically for `IB test failed`, `ring .* test failed`, and queue initialization errors. Absence of such messages in a filtered/truncated log is not proof that no failure occurred.
+
+## Delayed IB self-test timing and interpretation
+
+The kernel's `amdgpu_device_delayed_init_work_handler()` invokes `amdgpu_ib_ring_tests()` from delayed work queued after `amdgpu_device_ip_late_init()` (and queued again after resume). This is a later stage than the SGPU CP ring tests in `gfx_v10_0_cp_resume()`.
+
+For COMPUTE specifically, `amdgpu_kms.c` counts `adev->gfx.compute_ring[i].sched.ready` over `adev->gfx.num_compute_rings`. The Vangogh Lite early-init path sets that array count to four; `amdgpu_gfx_compute_queue_acquire()` claims up to four queues for the one-pipe/four-queue topology; `gfx_v10_0_kcq_resume()` marks each initialized compute ring scheduler-ready after KCQ enable. The later IB self-test can then clear readiness on a failed ring.
+
+This makes a failed delayed IB self-test a source-supported explanation for a 3-of-4 COMPUTE count, but it remains unconfirmed on this handset. A failed IB test emits a device error containing `IB test failed on <ring>`; successful tests are only logged at DRM debug level. The currently supplied filtered `dmesg` output contains neither, but it was captured long after boot (the displayed kernel timestamps are around 84,000 seconds), so log rotation or unavailable persistent logs can explain why the original test record is absent. No-match is not evidence of a successful test.
+
+The updated read-only `tools/a55_sgpu_status.sh` additionally checks Android's kernel log buffer, pstore, and `/proc/last_kmsg` where exposed. It does not mount debugfs or submit work.
+
+## CI validation of the investigation tools
+
+GitHub Actions run [51615320427](https://github.com/rt7q2/Lileos-xclipse530/actions/runs/51615320427), for commit `3d44661d56e5b3da20ff038f5c9eb2b7d96d9431`, completed successfully for both Linux RADV baseline and Android arm64 RADV cross-build jobs. This validates compilation of the pinned upstream baseline and probe artifacts only; it does not validate Xclipse 530 support or GPU execution on the A55.
