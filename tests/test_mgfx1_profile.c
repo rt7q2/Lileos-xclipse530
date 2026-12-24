@@ -73,6 +73,12 @@ int main(void)
           LILEOS_PROFILE_MGFX1_MID_EVT0);
    assert(strcmp(profile.marketing_name, "Samsung Xclipse 530") == 0);
    assert(strcmp(profile.kernel_asic_name, "VANGOGH_LITE") == 0);
+   assert(strcmp(profile.reference_codename, "TITAN") == 0);
+   assert(profile.reference_shader_core_gfx_major == 11);
+   assert(profile.reference_shader_core_gfx_minor == 0);
+   assert(profile.reference_register_interface_gfx_major == 10);
+   assert(profile.reference_register_interface_gfx_minor == 3);
+   assert(!profile.reference_architecture_hypothesis_verified);
    assert(profile.shader_engines == 1);
    assert(profile.shader_arrays_per_engine == 1);
    assert(profile.compute_units_per_array == 2);
