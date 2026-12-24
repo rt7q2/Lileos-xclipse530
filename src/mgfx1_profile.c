@@ -28,8 +28,8 @@ lileos_mgfx1_identify(const struct lileos_drm_identity *id,
       .shader_arrays_per_engine = 1,
       .compute_units_per_array = 2,
       .wavefront_size = 64,
-      .graphics_queues = 4,
-      .compute_queues = 2,
+      .stock_vulkan_graphics_queues = 4,
+      .stock_vulkan_compute_queues = 2,
       .shader_isa_known = false,
    };
 
