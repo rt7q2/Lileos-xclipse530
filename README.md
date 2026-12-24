@@ -1,66 +1,49 @@
-<div align="center">Lileos-xclipse530
+<div align="center">
 
-Unofficial RADV Vulkan Driver for Samsung Xclipse 530
+# Lileos-xclipse530
 
-"Release" (https://img.shields.io/github/v/release/rt7q2/Lileos-xclipse530?include_prereleases)
-"Downloads" (https://img.shields.io/github/downloads/rt7q2/Lileos-xclipse530/total)
-"GPU" (https://img.shields.io/badge/GPU-Xclipse_530-red)
-"Platform" (https://img.shields.io/badge/Android-14+-green)
+**Unofficial RADV Vulkan driver for Samsung Xclipse 530**
 
-"⬇️ Download" (https://github.com/rt7q2/Lileos-xclipse530/releases) ·
-"📝 Changelog" (CHANGELOG.md) ·
-"🎮 Compatibility" (COMPATIBILITY.md) ·
-"🐞 Report a Bug" (https://github.com/rt7q2/Lileos-xclipse530/issues)
+![Release](https://img.shields.io/github/v/release/rt7q2/Osman-xclipse530?include_prereleases)
+![Downloads](https://img.shields.io/github/downloads/rt7q2/Osman-xclipse530/total)
+![GPU](https://img.shields.io/badge/GPU-Xclipse_530-red)
+![Platform](https://img.shields.io/badge/Android-14+-green)
 
-</div>---
+[**⬇️ Download**](https://github.com/rt7q2/Osman-xclipse530/releases) ·
+[**📝 Changelog**](CHANGELOG.md) ·
+[**🎮 Compatibility**](COMPATIBILITY.md) ·
+[**🐞 Report a bug**](https://github.com/rt7q2/Osman-xclipse530/issues)
 
-«[!NOTE]
-Lileos is an unofficial project derived from "JimVulkan/radv-xclipse" (https://github.com/JimVulkan/radv-xclipse), a port of Mesa RADV to Samsung Xclipse GPUs.
+</div>
 
-This project is not affiliated with or endorsed by Samsung, AMD, Mesa developers, or upstream contributors.»
+---
 
-📱 Target Device
+> [!NOTE]
+> Derived from [JimVulkan/radv-xclipse](https://github.com/JimVulkan/radv-xclipse),
+> a port of [Mesa](https://mesa3d.org) RADV to Samsung Xclipse GPUs.
+> Not affiliated with or endorsed by the upstream authors, Samsung or AMD.
 
-Component| Specification
-Device| Samsung Galaxy A55 (SM-A556E)
-SoC| Exynos 1480
-GPU| Samsung Xclipse 530
-Android| 14+
+## 📱 Target device
+Samsung Galaxy A55 (SM-A556E), Exynos 1480, Xclipse 530.
 
-🛠️ Installation
+## 🛠️ Installation
+1. Download a zip from [Releases](https://github.com/rt7q2/Osman-xclipse530/releases). **Do not extract it.**
+2. Open the GPU driver settings in your emulator.
+3. Remove older versions, then import the zip and select it.
+4. Clear the shader cache.
+5. In Winlator, turn off **BCn emulation**.
 
-1. Download the desired driver ZIP from "Releases" (https://github.com/rt7q2/Lileos-xclipse530/releases).
-2. Do not extract the ZIP file.
-3. Open your emulator's GPU driver settings.
-4. Remove any previously installed driver version.
-5. Import the downloaded ZIP and select it.
-6. Clear the shader cache before launching games.
+Files ending in `-vrs` trade some sharpness for less GPU work.
 
-Winlator users: Disable BCn emulation.
+## ⚠️ Status
+Experimental. GPU hangs can occur; reboot the phone before trying again.
 
-Driver Variants
+## 🙏 Credits
+- [JimVulkan](https://github.com/JimVulkan): radv-xclipse
+- [Mesa](https://mesa3d.org) developers: RADV, ACO and NIR
+- Build changes prepared with me 😄
 
-- PERF: Full-resolution rendering.
-- PERF-VRS: Uses 2×2 Variable Rate Shading, trading some image sharpness for reduced GPU shading workload.
-
-⚠️ Project Status
-
-Experimental — Use at your own risk.
-
-- GPU hangs may occur.
-- Device stability is not guaranteed.
-- A device reboot may be necessary after a GPU hang.
-
-🙏 Credits
-
-- "JimVulkan" (https://github.com/JimVulkan/radv-xclipse) — RADV Xclipse port and upstream Xclipse modifications.
-- "Mesa" (https://mesa3d.org) developers — RADV, ACO, and NIR.
-- Lileos — Project-specific build configuration and modifications.
-
-📄 License
-
-- Upstream Xclipse modifications: MIT License, Copyright 2026 JimVulkan.
-- Mesa components retain their respective licenses and copyright notices.
-- Original modifications in this repository: MIT License.
-
-See "NOTICE.txt" included in each release ZIP for full license notices.
+## 📄 License
+Upstream Xclipse changes are MIT licensed, Copyright 2026 JimVulkan.
+Mesa files keep their own licenses. Changes in this repository are MIT licensed.
+Full notices are in `NOTICE.txt` inside each zip.
