@@ -88,8 +88,12 @@ All paths below refer to the matching A556E source repository and commit listed 
 - [SGPU CS parser](https://github.com/unthenamed/A556EXXUIEZJ1/blob/f4f399eaa166483ff58258ae409fefe6ab222e05/workspace/kernel/drivers/gpu/drm/samsung/gpu/sgpu/amdgpu_cs.c) — IB parsing, entity resolution, scheduler submission and wait.
 - [SGPU GFX 10.0 implementation](https://github.com/unthenamed/A556EXXUIEZJ1/blob/f4f399eaa166483ff58258ae409fefe6ab222e05/workspace/kernel/drivers/gpu/drm/samsung/gpu/sgpu/gfx_v10_0.c) — Vangogh Lite queue setup, PIO map, ring init and self-tests.
 
-## Safety boundary
+## First controlled userspace submission probe
 
-No CS probe is being presented as safe or ready to run. Do not send a guessed PACKET3 stream or assume a ring index identifies a physical queue. The next userspace submission requires an independently verified harmless IB sequence and a complete understanding of the matching scheduler/packet/fence path.
+A bounded probe is now implemented in `tools/a55_cs_probe.c`, documented in [a55-first-cs-probe.md](a55-first-cs-probe.md). It submits one GFX and one normal-priority COMPUTE IB. Each IB is a 32-byte `PACKET3_WRITE_DATA` memory write using the same `DST_SEL(5) | WR_CONFIRM` packet form used by Samsung's own `gfx_v10_0_ring_test_ib()`; it writes four test words to a mapped offset inside the only user-owned GTT BO in the BO list. The kernel's test uses the same packet form to write its own writeback BO.
+
+The probe waits on each CS fence and checks the CPU-visible GTT writeback. It uses entity ring index 0 for each IP type; that is a context entity index, not a claimed physical queue number. The normal GFX scheduler selects from the GFX scheduler array, and the normal COMPUTE scheduler selects from the non-reserved compute queues.
+
+The probe does not run shaders, draw, dispatch, write registers, or initialize RADV. If a CS is accepted but its fence wait fails, it deliberately leaves GPU mappings and BO/context resources to DRM file-close cleanup instead of unmapping resources that may still be in use. CI compilation is required before asking for the one-shot device run.
 
 No source, register definitions, firmware, or binaries from another RADV fork were imported into Lileos.
