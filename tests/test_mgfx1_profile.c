@@ -35,6 +35,10 @@ int main(void)
    assert(profile.wavefront_size == 64);
    assert(profile.stock_vulkan_graphics_queues == 4);
    assert(profile.stock_vulkan_compute_queues == 2);
+   assert(profile.kernel_compute_ring_count == 3);
+   assert(profile.reserved_ace_queue == 0);
+   assert(profile.reserved_tmz_queue == 3);
+   assert(profile.ordinary_compute_scheduler_count == 2);
    assert(!profile.shader_isa_known);
 
    id.chip_rev++;
