@@ -39,7 +39,7 @@ https://chromium.googlesource.com/external/gitlab.freedesktop.org/mesa/mesa/+/a6
 
 The pinned source uses `util_bitcount(ip_info.available_rings)` to populate queue counts. It reads `hw_ip_version_major/minor` when DRM minor is below 48 or the newer discovery version is absent. Its version normalization to 10.3 is explicitly limited to AMD families NV, VGH, RMB, RPL and MDN. Family 147 is not in that list.
 
-The source maps GFX 10.3 to `GFX10_3` and GFX 10.1 to `GFX10`; raw 10.0 reaches the unknown-version failure. The A55 reports raw 10.0 for both GFX and COMPUTE.
+The source maps GFX 10.3 to `GFX10_3` and GFX 10.1 to `GFX10`; raw 10.0 reaches the unknown-version failure. The A55 reports raw 10.0 for both GFX and COMPUTE. The COMPUTE count of three is explained by the matching SGPU source's TMZ queue reservation, not by a presumed failed fourth queue; moreover, the mask is not a physical queue bitmap and the normal userspace compute scheduler pool contains queues 1 and 2. See [the exact command-submission audit](a55-command-submission-audit.md).
 
 ### Chip identification
 
