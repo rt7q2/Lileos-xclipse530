@@ -134,17 +134,17 @@ static void dump_pipeline_executable_info(VkDevice device, VkPipeline pipeline)
    };
    uint32_t count = 0;
    VkResult r = get_props(device, &pi, &count, NULL);
-   printf("KHR_EXECUTABLE_PROPERTIES_QUERY=%d COUNT=%u\\n", (int)r, count);
+   printf("KHR_EXECUTABLE_PROPERTIES_QUERY=%d COUNT=%u\n", (int)r, count);
    if (r != VK_SUCCESS || count == 0 || count > 32) return;
    VkPipelineExecutablePropertiesKHR *p = calloc(count, sizeof(*p));
    if (!p) return;
    for (uint32_t i = 0; i < count; ++i)
       p[i].sType = VK_STRUCTURE_TYPE_PIPELINE_EXECUTABLE_PROPERTIES_KHR;
    r = get_props(device, &pi, &count, p);
-   printf("KHR_EXECUTABLE_PROPERTIES_RESULT=%d\\n", (int)r);
+   printf("KHR_EXECUTABLE_PROPERTIES_RESULT=%d\n", (int)r);
    if (r != VK_SUCCESS) { free(p); return; }
    for (uint32_t i = 0; i < count; ++i) {
-      printf("EXECUTABLE[%u]=%s STAGES=0x%x SUBGROUP=%u\\n",
+      printf("EXECUTABLE[%u]=%s STAGES=0x%x SUBGROUP=%u\n",
              i, p[i].name, p[i].stages, p[i].subgroupSize);
       VkPipelineExecutableInfoKHR ei = {
          .sType = VK_STRUCTURE_TYPE_PIPELINE_EXECUTABLE_INFO_KHR,
@@ -153,7 +153,7 @@ static void dump_pipeline_executable_info(VkDevice device, VkPipeline pipeline)
       if (get_stats) {
          uint32_t n = 0;
          VkResult sr = get_stats(device, &ei, &n, NULL);
-         printf("EXEC_STATS_QUERY=%d COUNT=%u\\n", (int)sr, n);
+         printf("EXEC_STATS_QUERY=%d COUNT=%u\n", (int)sr, n);
          if (sr == VK_SUCCESS && n && n <= 128) {
             VkPipelineExecutableStatisticKHR *s = calloc(n, sizeof(*s));
             if (s) {
@@ -173,7 +173,7 @@ static void dump_pipeline_executable_info(VkDevice device, VkPipeline pipeline)
                      printf("%.6f", s[j].value.f64); break;
                   default: printf("FORMAT_%d", (int)s[j].format); break;
                   }
-                  putchar('\\n');
+                  putchar('\n');
                }
                free(s);
             }
@@ -182,7 +182,7 @@ static void dump_pipeline_executable_info(VkDevice device, VkPipeline pipeline)
       if (get_ir) {
          uint32_t n = 0;
          VkResult ir = get_ir(device, &ei, &n, NULL);
-         printf("EXEC_IR_QUERY=%d COUNT=%u\\n", (int)ir, n);
+         printf("EXEC_IR_QUERY=%d COUNT=%u\n", (int)ir, n);
          if (ir == VK_SUCCESS && n && n <= 32) {
             VkPipelineExecutableInternalRepresentationKHR *v =
                calloc(n, sizeof(*v));
@@ -191,9 +191,9 @@ static void dump_pipeline_executable_info(VkDevice device, VkPipeline pipeline)
                   v[j].sType =
                      VK_STRUCTURE_TYPE_PIPELINE_EXECUTABLE_INTERNAL_REPRESENTATION_KHR;
                ir = get_ir(device, &ei, &n, v);
-               printf("EXEC_IR_RESULT=%d\\n", (int)ir);
+               printf("EXEC_IR_RESULT=%d\n", (int)ir);
                if (ir == VK_SUCCESS) for (uint32_t j = 0; j < n; ++j)
-                  printf("EXEC_IR[%u]=%s TEXT=%u SIZE=%zu DESC=%s\\n",
+                  printf("EXEC_IR[%u]=%s TEXT=%u SIZE=%zu DESC=%s\n",
                          j, v[j].name, v[j].isText ? 1u : 0u,
                          v[j].dataSize, v[j].description);
                free(v);
@@ -343,8 +343,8 @@ int main(void)
          has_pipeline_executable = 1;
    }
    free(device_extensions);
-   printf("EXT_AMD_SHADER_INFO=%s\\n", has_amd_shader_info ? "YES" : "NO");
-   printf("EXT_KHR_PIPELINE_EXECUTABLE_PROPERTIES=%s\\n",
+   printf("EXT_AMD_SHADER_INFO=%s\n", has_amd_shader_info ? "YES" : "NO");
+   printf("EXT_KHR_PIPELINE_EXECUTABLE_PROPERTIES=%s\n",
           has_pipeline_executable ? "YES" : "NO");
 
    VkPhysicalDevicePipelineExecutablePropertiesFeaturesKHR exec_features = {
@@ -356,7 +356,7 @@ int main(void)
    };
    if (has_pipeline_executable) {
       vkGetPhysicalDeviceFeatures2(physical, &features2);
-      printf("PIPELINE_EXECUTABLE_INFO_FEATURE=%s\\n",
+      printf("PIPELINE_EXECUTABLE_INFO_FEATURE=%s\n",
              exec_features.pipelineExecutableInfo ? "YES" : "NO");
    }
    has_pipeline_executable = has_pipeline_executable &&
