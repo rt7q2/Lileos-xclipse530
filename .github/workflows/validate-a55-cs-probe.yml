@@ -8,7 +8,7 @@ on:
     paths:
       - tools/a55_cs_probe.c
       - tools/a55_radv_preflight.c
-      - tools/a55_cs_probe.c
+      - tools/a55_vulkan_profile.c
       - .github/workflows/validate-a55-cs-probe.yml
 
 permissions:
@@ -50,6 +50,8 @@ jobs:
             tools/a55_radv_preflight.c -o a55-radv-preflight
           file a55-radv-preflight
           file a55-cs-probe
+          file a55-vulkan-profile
+          readelf -h a55-vulkan-profile | grep -E 'Class:|Machine:'
           readelf -h a55-cs-probe | grep -E 'Class:|Machine:'
       - name: Publish Android arm64 probe
         uses: actions/upload-artifact@v4
@@ -58,6 +60,7 @@ jobs:
           path: |
             a55-cs-probe
             a55-radv-preflight
+            a55-vulkan-profile
           if-no-files-found: error
           retention-days: 7
 
