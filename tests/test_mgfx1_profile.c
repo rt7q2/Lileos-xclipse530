@@ -52,6 +52,9 @@ static void assert_rejection_preserves_output(struct lileos_drm_identity *id)
    assert(after.reference_shader_core_gfx_minor == before.reference_shader_core_gfx_minor);
    assert(after.reference_register_interface_gfx_major == before.reference_register_interface_gfx_major);
    assert(after.reference_register_interface_gfx_minor == before.reference_register_interface_gfx_minor);
+   assert(after.kernel_register_header_gfx_major == before.kernel_register_header_gfx_major);
+   assert(after.kernel_register_header_gfx_minor == before.kernel_register_header_gfx_minor);
+   assert(after.kernel_register_header_gfx_revision == before.kernel_register_header_gfx_revision);
    assert(after.reference_architecture_hypothesis_verified ==
           before.reference_architecture_hypothesis_verified);
    assert(after.shader_engines == before.shader_engines);
@@ -85,6 +88,9 @@ int main(void)
    assert(profile.reference_shader_core_gfx_minor == 0);
    assert(profile.reference_register_interface_gfx_major == 10);
    assert(profile.reference_register_interface_gfx_minor == 3);
+   assert(profile.kernel_register_header_gfx_major == 10);
+   assert(profile.kernel_register_header_gfx_minor == 4);
+   assert(profile.kernel_register_header_gfx_revision == 0);
    assert(!profile.reference_architecture_hypothesis_verified);
    assert(profile.shader_engines == 1);
    assert(profile.shader_arrays_per_engine == 1);
