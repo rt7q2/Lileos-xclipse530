@@ -60,3 +60,5 @@ jobs:
             a55-radv-preflight
           if-no-files-found: error
           retention-days: 7
+
+# Trigger validation for the DRM driver identity probe.
