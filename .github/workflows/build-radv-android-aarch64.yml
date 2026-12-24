@@ -60,7 +60,7 @@ jobs:
           cpu = 'armv8'
           endian = 'little'
           EOF
-          meson setup mesa/build-a55-android --cross-file android-aarch64.ini --prefix "$PWD/mesa-install" --buildtype release -Dplatforms=android -Dplatform-sdk-version=34 -Dandroid-stub=true -Dandroid-libbacktrace=disabled -Degl=disabled -Dgbm=disabled -Dglx=disabled -Dopengl=false -Dgles1=disabled -Dgles2=disabled -Dgallium-drivers= -Dvulkan-drivers=amd -Dllvm=disabled -Dshared-llvm=disabled -Dvideo-codecs= -Dbuild-tests=false -Dallow-fallback-for=libdrm
+          meson setup mesa/build-a55-android mesa --cross-file android-aarch64.ini --prefix "$PWD/mesa-install" --buildtype release -Dplatforms=android -Dplatform-sdk-version=34 -Dandroid-stub=true -Dandroid-libbacktrace=disabled -Degl=disabled -Dgbm=disabled -Dglx=disabled -Dopengl=false -Dgles1=disabled -Dgles2=disabled -Dgallium-drivers= -Dvulkan-drivers=amd -Dllvm=disabled -Dshared-llvm=disabled -Dvideo-codecs= -Dbuild-tests=false -Dallow-fallback-for=libdrm
 
       - name: Compile RADV Android ARM64
         run: meson compile -C mesa/build-a55-android
