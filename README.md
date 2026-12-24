@@ -31,7 +31,7 @@ This repository is the project control plane (CI, build configuration, documenta
 - [x] Existing build workflow that fetched another developer's source is being retired.
 - [ ] Validate the Xclipse 530 kernel/userspace interface against upstream RADV's amdgpu winsys assumptions.
 - [ ] Implement independent device discovery, winsys/KMD integration and hardware-specific support.
-- [ ] Build an Android arm64 Vulkan ICD from the independent source.
+- [x] Cross-compile the pinned upstream RADV baseline for Android arm64 (build-only; no Xclipse support).\n- [ ] Build an Xclipse 530-enabled Android arm64 Vulkan ICD from the independent source.
 - [ ] Run Vulkan conformance/smoke tests and real-device stability tests on SM-A556E.
 - [ ] Profile GameNative/Winlator workloads and apply measured optimizations.
 
@@ -41,7 +41,7 @@ Until the independent hardware-support work is implemented and tested, this bran
 
 ## Documentation
 
-- [Independent porting plan](docs/INDEPENDENT_PORT.md)
+- [Independent porting plan](docs/INDEPENDENT_PORT.md)\n- [A55 vendor-kernel hardware profile](docs/a55-samsung-kernel-profile.md)
 - [Compatibility status](COMPATIBILITY.md)
 - [Changelog](CHANGELOG.md)
 
