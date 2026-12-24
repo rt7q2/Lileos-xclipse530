@@ -437,3 +437,20 @@ The remaining source-level obstacles are not the 3.42 floor:
 6. **Compiler model:** kernel `WAVEFRONT_SIZE=32` conflicts with the stock Vulkan driver's reported wavefront size 64. Both are retained as observations; neither alone authorizes selecting ACO wave32 or wave64.
 
 This replaces the earlier mistaken conclusion that the pinned baseline is blocked by DRM minor 59. The numeric DRM floor is met; family/IP/compiler and memory/PCI integration remain unresolved.
+
+## Exact pinned RADV winsys and heap trace (2026-12-24)
+
+The exact pinned source was traced through the RADV winsys, not inferred from generic libdrm behavior:
+
+- `src/amd/vulkan/winsys/amdgpu/radv_amdgpu_winsys.c` calls `ac_query_gpu_info(fd, ws->dev, &ws->info, true)`.
+- The final argument is **true**. In `src/amd/common/ac_gpu_info.c`, `require_pci_bus_info && !info->pci.valid` returns `AC_QUERY_GPU_INFO_FAIL`. Therefore, if Samsung SGPU/libdrm cannot supply PCI bus information, pinned RADV rejects the device before family/IP classification. Whether this particular kernel exposes a synthetic/usable PCI identity is **not established** by the current preflight; no PCI ID may be invented.
+- `src/amd/vulkan/radv_physical_device.c` builds heaps from `vram_size_kb`, `vram_vis_size_kb`, and `gart_size_kb`. With the observed `IDS_FLAGS=0xC`, the pinned common code derives `has_dedicated_vram=true`. Given the observed zero VRAM and nonzero GTT, the current arithmetic produces no VRAM heap and a GTT heap. Its memory type is host-visible/coherent GTT; no device-local VRAM memory type is added by this path.
+- This is a real integration mismatch to investigate, not proof that all compute allocations fail. It means a naive family/IP bypass would still expose a memory model that differs from the ordinary RADV discrete-GPU assumption. Samsung SGPU BO placement, cacheability, and device-local semantics must be mapped before changing the heap policy.
+- The common code also sets `max_heap_size_kb = vram_size_kb` when `has_dedicated_vram` is true. For the observed zero-VRAM report that value is zero. This field is not, by itself, proof of a RADV allocation limit; the exact pinned RADV Vulkan path must be evaluated independently.
+
+### Immediate implementation constraints
+
+1. Add a fail-closed PCI-bus capability gate to the MGFX1 bring-up audit; do not synthesize PCI identity.
+2. Keep the current GTT-only interpretation explicit in the hardware profile. Do not flip the Fusion flag in userspace.
+3. Before a RADV integration patch, define the SGPU memory domains and CPU/device visibility from Samsung kernel allocation code, then test the corresponding BO allocation/import/export behavior.
+4. Family 147 and GFX 10.0 remain unsupported by ACO until the shader ISA and backend mapping are independently established.
