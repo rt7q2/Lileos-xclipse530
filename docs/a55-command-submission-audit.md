@@ -128,3 +128,7 @@ The updated read-only `tools/a55_sgpu_status.sh` additionally checks Android's k
 ## CI validation of the investigation tools
 
 GitHub Actions run [51615320427](https://github.com/rt7q2/Lileos-xclipse530/actions/runs/51615320427), for commit `3d44661d56e5b3da20ff038f5c9eb2b7d96d9431`, completed successfully for both Linux RADV baseline and Android arm64 RADV cross-build jobs. This validates compilation of the pinned upstream baseline and probe artifacts only; it does not validate Xclipse 530 support or GPU execution on the A55.
+
+Further source check: `gfx_v10_0_ring_funcs_compute` explicitly supplies both `.test_ring = gfx_v10_0_ring_test_ring` and `.test_ib = gfx_v10_0_ring_test_ib`. Thus the compute ring class is not skipped by the generic delayed IB test due to a missing `test_ib` callback. `amdgpu_ib_ring_tests()` iterates the device's registered ring list and only skips rings that are not scheduler-ready or have no test callback (plus the MES/KIQ special case, which is not the Vangogh Lite compute ring path).
+
+This still does not prove which ring was disabled: the kernel UAPI reports only the count after clamping, and the failure record may no longer be in the volatile log buffer. The next diagnostic should recover the original kernel error if persistent logs retained it; it should not attempt a speculative CS submission.
