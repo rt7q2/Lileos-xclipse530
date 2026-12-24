@@ -50,7 +50,7 @@ File: `src/amd/common/ac_gpu_info.c`, `ac_compute_device_uuid()`, around lines 1
 
 The function warns when `info->pci.valid` is false, then fills the UUID from the PCI domain/bus/device/function tuple. With no PCI tuple this produces an all-zero UUID. That is not an acceptable final identity strategy for multiple physical devices or stable cache/device identity.
 
-## Required implementation order
+## Exact call chain confirmed\n\nThe pinned RADV AMDGPU winsys sets the DRM major/minor and then calls `ac_query_gpu_info(..., true)` at line 272. The PCI rejection is therefore reached in common discovery before RADV's later physical-device initialization. The later `drm_device->businfo.pci` dereference is a second, separate failure point; fixing only one cannot bring up the device.\n\n## Required implementation order
 
 1. Make the common discovery caller permit a non-PCI device only for a positively identified, allow-listed MGFX1/A55 tuple. Keep the default behavior unchanged for all other GPUs.
 2. Guard `drm_device->businfo.pci`; zero-initialize the storage and expose `VK_EXT_pci_bus_info` only when the PCI pointer and the common PCI validity flag are both true.
@@ -60,7 +60,7 @@ The function warns when `info->pci.valid` is false, then fills the UUID from the
 
 ## Explicitly unresolved
 
-- The exact RADV caller and its `require_pci_bus_info` argument still need to be traced through the pinned winsys/physical-device creation path before changing it.
+- **Resolved:** the exact pinned caller is `src/amd/vulkan/winsys/amdgpu/radv_amdgpu_winsys.c:272`; it calls `ac_query_gpu_info(fd, ws->dev, &ws->info, true)`. The physical-device bus pointer dereference is independently confirmed at `src/amd/vulkan/radv_physical_device.c:2542`.
 - A stable device-identity source for the A55 has not yet been established. The observed `0x73a0`, family 147, chip revision `0x01300100`, and platform DRM identity are candidates, but uniqueness across multiple identical devices and persistence requirements need validation.
 - No ACO ISA target or GFX level is selected by this audit.
 
