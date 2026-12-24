@@ -9,6 +9,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: radv-upstream-baseline-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build-radv:
     runs-on: ubuntu-24.04
@@ -30,8 +34,9 @@ jobs:
 
       - name: Fetch pinned official Mesa baseline
         run: |
-          git clone https://gitlab.freedesktop.org/mesa/mesa.git mesa-upstream
-          git -C mesa-upstream checkout --detach a65089dfcee7f9d36fe1f0a72aacd8bfa4562bb8
+          git clone --filter=blob:none --no-checkout --depth=1 https://gitlab.freedesktop.org/mesa/mesa.git mesa-upstream
+          git -C mesa-upstream fetch --depth=1 origin a65089dfcee7f9d36fe1f0a72aacd8bfa4562bb8
+          git -C mesa-upstream checkout --detach FETCH_HEAD
           test "$(git -C mesa-upstream rev-parse HEAD)" = "a65089dfcee7f9d36fe1f0a72aacd8bfa4562bb8"
           echo "MESA_COMMIT=$(git -C mesa-upstream rev-parse HEAD)" >> "$GITHUB_ENV"
           git -C mesa-upstream remote get-url origin
