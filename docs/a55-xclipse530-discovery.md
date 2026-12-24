@@ -72,3 +72,18 @@ Read-only discovery is now good enough to move beyond basic probing, but it does
 The next useful project milestone is a **separate MGFX1/TITAN backend layer** over a pinned official Mesa baseline, with explicit gates for identity, command encoding, register mapping, memory, and synchronization. Avoid a one-line family alias or a forced IP-version substitution as a purported support patch.
 
 No code or binary from another RADV fork is imported into this repository. Public ports and Samsung's published kernel source are used only as technical references; all implementation in this repository remains independently authored.
+
+## Source references used for the independent audit
+
+- Samsung A55 kernel source, MGFX revision bit fields and MGFX1_MID predicate:
+  https://github.com/exynos1480/android_kernel_samsung_a55x/blob/A556BXXUEDZE4/drivers/gpu/drm/samsung/gpu/sgpu/amdgpu.h
+- Samsung A55 device tree, including `chip_revision = <0x01300100>`:
+  https://github.com/exynos1480/android_kernel_samsung_a55x/blob/A556BXXUEDZE4/arch/arm64/boot/dts/exynos/s5e8845-sgpu.dtsi
+- Samsung SGPU kernel selection of the M1_1 GPU-info table:
+  https://github.com/exynos1480/android_kernel_samsung_a55x/blob/A556BXXUEDZE4/drivers/gpu/drm/samsung/gpu/sgpu/amdgpu_device.c
+- Samsung Exynos 1480 product page identifying its GPU as Xclipse 530:
+  https://semiconductor.samsung.com/processor/mobile-processor/exynos-1480/
+- Public RADV Xclipse project, used only to study the empirical split between GFX10.3 command compatibility and GFX11 shader-core handling:
+  https://github.com/JimVulkan/radv-xclipse
+
+The public RADV port is not a dependency, submodule, patch source, or binary source for this repository.
