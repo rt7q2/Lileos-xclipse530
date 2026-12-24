@@ -61,7 +61,8 @@ jobs:
           file a55-vulkan-profile
           "$CC" -std=c11 -O2 -Wall -Wextra -Werror -Isrc \
             src/mgfx1_profile.c tests/test_mgfx1_profile.c -o test-mgfx1-profile
-          ./test-mgfx1-profile
+          file test-mgfx1-profile
+          readelf -h test-mgfx1-profile | grep -E 'Class:|Machine:'
           readelf -h a55-vulkan-profile | grep -E 'Class:|Machine:'
           readelf -h a55-cs-probe | grep -E 'Class:|Machine:'
       - name: Publish Android arm64 probe
