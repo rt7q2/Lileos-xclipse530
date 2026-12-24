@@ -1,4 +1,4 @@
-name: mesa-upstream-audit
+name: build-radv-upstream-baseline
 
 on:
   workflow_dispatch:
@@ -10,43 +10,76 @@ permissions:
   contents: read
 
 jobs:
-  audit:
+  build-radv:
     runs-on: ubuntu-24.04
     steps:
-      - name: Checkout project metadata
+      - name: Checkout project
         uses: actions/checkout@v4
 
-      - name: Fetch official Mesa source
+      - name: Install Mesa build dependencies
         run: |
-          git clone --depth=1 https://gitlab.freedesktop.org/mesa/mesa.git mesa-upstream
-          test -f mesa-upstream/src/amd/vulkan/radv_device.c
-          test -d mesa-upstream/src/amd/common
-          echo "MESA_COMMIT=$(git -C mesa-upstream rev-parse HEAD)" >> "$GITHUB_ENV"
+          sudo apt-get update
+          sudo apt-get install -y \
+            build-essential bison flex git meson ninja-build pkg-config python3-mako \
+            python3-pyyaml python3-packaging python3-setuptools python3-pip \
+            libdrm-dev libdrm-amdgpu1 libelf-dev libexpat1-dev libwayland-dev \
+            libx11-dev libx11-xcb-dev libxcb-dri3-dev libxcb-present-dev \
+            libxcb-randr0-dev libxcb-shm0-dev libxcb-sync-dev libxcb-xfixes0-dev \
+            libxshmfence-dev zlib1g-dev
 
-      - name: Verify upstream provenance and RADV baseline
+      - name: Fetch pinned official Mesa baseline
         run: |
-          echo "Official Mesa commit: $MESA_COMMIT"
+          git clone https://gitlab.freedesktop.org/mesa/mesa.git mesa-upstream
+          git -C mesa-upstream checkout --detach a65089dfcee7f9d36fe1f0a72aacd8bfa4562bb8
+          test "$(git -C mesa-upstream rev-parse HEAD)" = "a65089dfcee7f9d36fe1f0a72aacd8bfa4562bb8"
+          echo "MESA_COMMIT=$(git -C mesa-upstream rev-parse HEAD)" >> "$GITHUB_ENV"
           git -C mesa-upstream remote get-url origin
           git -C mesa-upstream log -1 --format='%H %cs %s'
-          echo "RADV source and AMD common code are present."
 
-      - name: Report Xclipse support status
-        shell: bash
+      - name: Configure upstream RADV build
+        working-directory: mesa-upstream
         run: |
-          if git -C mesa-upstream grep -niE 'xclipse|exynos[[:space:]_-]*1480|titan' -- src/amd; then
-            echo "Found Xclipse-related references in official Mesa; each match requires manual review."
-          else
-            echo "::warning::No explicit Xclipse 530 / Exynos 1480 implementation was found in the audited upstream paths."
-            echo "This audit does not prove that the hardware is supported."
-          fi
+          meson setup build \
+            --buildtype=release \
+            -Dgallium-drivers= \
+            -Dvulkan-drivers=amd \
+            -Dplatforms=x11,wayland \
+            -Dglx=disabled \
+            -Degl=disabled \
+            -Dgbm=disabled \
+            -Dllvm=disabled \
+            -Dshared-llvm=disabled \
+            -Dopengl=false \
+            -Dgles1=disabled \
+            -Dgles2=disabled \
+            -Dbuild-tests=false
 
-      - name: Publish audit summary
+      - name: Compile RADV
+        working-directory: mesa-upstream
+        run: |
+          ninja -C build
+          RADV_SO="$(find build -type f -name 'libvulkan_radeon.so' -print -quit)"
+          test -n "$RADV_SO"
+          echo "RADV_SO=$RADV_SO" >> "$GITHUB_ENV"
+          file "$RADV_SO"
+          sha256sum "$RADV_SO"
+
+      - name: Publish build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: radv-upstream-linux-\${{ github.sha }}
+          path: mesa-upstream/\${{ env.RADV_SO }}
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Build summary
         run: |
           {
-            echo "## Mesa upstream audit"
+            echo "## Official Mesa RADV baseline build"
             echo
             echo "- Source: https://gitlab.freedesktop.org/mesa/mesa"
-            echo "- Commit: $MESA_COMMIT"
-            echo "- Scope: upstream RADV source presence and Xclipse-reference scan"
-            echo "- Output: no driver binary; this workflow is an audit only."
+            echo "- Pinned commit: $MESA_COMMIT"
+            echo "- Result: upstream Linux RADV shared library compiled."
+            echo "- Scope: compile baseline only; not an Xclipse 530-enabled driver and not an Android package."
+            echo "- Device validation: not performed."
           } >> "$GITHUB_STEP_SUMMARY"
