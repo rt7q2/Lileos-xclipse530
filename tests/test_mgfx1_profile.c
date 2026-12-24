@@ -60,6 +60,29 @@ int main(void)
    assert(lileos_mgfx1_identify(&id, &profile) ==
           LILEOS_PROFILE_UNSUPPORTED);
 
+   id = a55_identity();
+   id.driver_name = "sgpu";
+   assert(lileos_mgfx1_identify(&id, &profile) ==
+          LILEOS_PROFILE_UNSUPPORTED);
+
+   id = a55_identity();
+   id.compute_ip_minor = 1;
+   assert(lileos_mgfx1_identify(&id, &profile) ==
+          LILEOS_PROFILE_UNSUPPORTED);
+
+   id = a55_identity();
+   id.gfx_ip_major = 9;
+   assert(lileos_mgfx1_identify(&id, &profile) ==
+          LILEOS_PROFILE_UNSUPPORTED);
+
+   assert(lileos_mgfx1_identify(NULL, &profile) ==
+          LILEOS_PROFILE_UNSUPPORTED);
+   id = a55_identity();
+   assert(lileos_mgfx1_identify(&id, NULL) ==
+          LILEOS_PROFILE_UNSUPPORTED);
+   assert(lileos_mgfx1_identify(&id, &profile) ==
+          LILEOS_PROFILE_MGFX1_MID_EVT0);
+
    puts("MGFX1_PROFILE_TEST=PASS");
    puts("SHADER_ISA=UNKNOWN");
    return 0;
