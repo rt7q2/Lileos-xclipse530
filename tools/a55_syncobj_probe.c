@@ -96,13 +96,15 @@ static int create_syncobj(int fd, uint32_t *handle)
     return 0;
 }
 
-static void destroy_syncobj(int fd, uint32_t handle)
+static int destroy_syncobj(int fd, uint32_t handle)
 {
     struct drm_syncobj_destroy args = {.handle = handle, .pad = 0};
-    if (ioctl(fd, DRM_IOCTL_SYNCOBJ_DESTROY, &args) < 0)
+    if (ioctl(fd, DRM_IOCTL_SYNCOBJ_DESTROY, &args) < 0) {
         printf("DESTROY_%u=FAIL errno=%d (%s)\n", handle, errno, strerror(errno));
-    else
-        printf("DESTROY_%u=PASS\n", handle);
+        return -1;
+    }
+    printf("DESTROY_%u=PASS\n", handle);
+    return 0;
 }
 
 static int test_binary_syncobj(int fd)
