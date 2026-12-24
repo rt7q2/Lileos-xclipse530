@@ -44,11 +44,33 @@ The user's latest read-only output:
 
 This closes the read-only discovery gaps for accelerator-working, the three GFX firmware metadata queries, memory, and VA manager limits. The zero VRAM heap is consistent with the SGPU system-memory/GTT model; it does not mean the GPU has no usable memory.
 
-## Queue availability: evidence requires recheck
+## Queue availability: resolved at discovery level
 
-The saved probe notes conflict on `available_rings`: one record lists GFX/COMPUTE masks as `0x0f/0x07`, while another records zero masks. These values are not treated as resolved. Re-run the read-only IP query and preserve the complete output before deciding whether RADV can enumerate graphics/compute queues.
+The latest user-run, read-only `a55-drm-ip-probe` output on `/dev/dri/renderD128` resolves the earlier conflicting records:
 
-This is a critical gate in the pinned Mesa source: an IP is counted as available only when `available_rings` is nonzero (unless the separate user-queue path is enabled), and initialization fails if both GFX and COMPUTE queue counts are zero. GEM allocation and GPU context/GPUVA lifecycle success do not prove that either queue can accept submissions.
+| Query | Result |
+|---|---:|
+| SYNCOBJ capability | 1 |
+| SYNCOBJ_TIMELINE capability | 1 |
+| GFX_COUNT | 1 |
+| GFX_INFO | PASS |
+| GFX_VERSION | 10.0 |
+| GFX_CAPS | 0 |
+| GFX_IB_START_ALIGNMENT | 32 |
+| GFX_IB_SIZE_ALIGNMENT | 32 |
+| GFX_AVAILABLE_RINGS | 0x0000000f |
+| COMPUTE_COUNT | 1 |
+| COMPUTE_INFO | PASS |
+| COMPUTE_VERSION | 10.0 |
+| COMPUTE_CAPS | 0 |
+| COMPUTE_IB_START_ALIGNMENT | 32 |
+| COMPUTE_IB_SIZE_ALIGNMENT | 32 |
+| COMPUTE_AVAILABLE_RINGS | 0x00000007 |
+| DMA_COUNT | 0 |
+
+**Conclusion:** the kernel reports one GFX IP instance and one COMPUTE IP instance, with nonzero ring masks for both. The previous zero-mask record is superseded by this complete, repeatable raw result; it must not be used as the current queue-discovery state.
+
+This satisfies the pinned Mesa discovery condition that at least one GFX/COMPUTE IP has advertised rings. It does **not** prove that a ring can be submitted to, that an IB is accepted, or that a GPU fence completes. The bit masks are kernel-advertised queue availability, not a successful execution test.
 
 See `upstream-radv-a55-blockers.md` for the exact source-level audit.
 
@@ -70,7 +92,7 @@ For this project, the safe conclusion is:
 Read-only discovery is now good enough to move beyond basic probing, but it does not prove a working RADV device.
 
 1. **Register map:** Samsung's source tree contains generic and M1-specific GC 10.4.0 offset/mask headers, and the definitions differ materially. But the inspected active A55 SGPU sources (`nv.c`, `vangogh_lite_reg_init.c`, `vangogh_lite_gc.c`) include the non-suffixed generic headers; the SGPU Makefile's include path resolves those names to the generic files. The presence of `_m1` variants does not prove they are used by this kernel build. Resolve the exact build/header selection before implementing any userspace register map. See [the vendor-kernel profile audit](a55-samsung-kernel-profile.md).
-2. **Submission semantics:** ring masks and syncobj capability bits do not prove that context creation, IB submission, fence wait, timeline wait, or sync-file export behave as RADV expects.
+2. **Submission semantics:** GFX/COMPUTE ring discovery and host-side binary/timeline syncobj operations are now proven. Actual IB submission, GPU-produced fence signaling, fence wait after execution, and RADV winsys sync integration remain untested.
 3. **Memory/tiling:** GTT-only heap reporting is known, but allocation flags, cache policy, VA mapping, tiling/swizzle, DCC/CMASK/HTILE, and Android gralloc interop still require implementation-level validation.
 4. **Compiler:** ACO's shader encoding and register programming must match the actual MGFX1 shader core. The public port's split between GFX10.3 command compatibility and GFX11 shader-core handling is an external empirical reference only. Lileos has not adopted that mapping; it must be independently checked against the Samsung Vangogh Lite path and the official Mesa compiler before any code change.
 5. **Baseline:** CI now builds official Mesa upstream RADV for both Linux x86-64 and Android ARM64. Neither build includes the independent Xclipse 530 hardware support; neither is installable as an A55 driver.
