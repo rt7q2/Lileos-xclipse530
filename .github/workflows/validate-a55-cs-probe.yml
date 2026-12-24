@@ -89,4 +89,4 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-# Trigger validation for the DRM driver identity probe.
+# Trigger validation for the DRM driver identity probe and embedded shader validation.
