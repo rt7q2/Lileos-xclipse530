@@ -48,7 +48,7 @@ The three ready compute ring structures are not three ordinary queues available 
 - `amdgpu_ring_init()` deliberately excludes MEC queue 0 (ACE dispatch tunnel) and queue 3 (TMZ) from the ordinary `gpu_sched[COMPUTE][priority]` scheduler list.
 - Queue 0 remains available through a special very-high-priority context path.
 - Queue 3 is the separate secure/TMZ ring path.
-- The ordinary compute scheduler list therefore contains the non-reserved compute queues (queues 1 and 2) in this one-MEC topology.
+- The ordinary compute scheduler list therefore contains the non-reserved compute queues (queues 1 and 2) in this one-MEC topology. This is independently corroborated by the public SM-A5560 Xclipse 530 Vulkan report: its graphics queue family exposes four queues, while its compute-only family exposes two queues. That public count matches the SGPU scheduler topology (four GFX schedulers and two ordinary compute schedulers), despite the kernel's count-derived COMPUTE mask being `0x07`.
 - `amdgpu_ctx_get_entity()` uses the userspace `ring` field to select a context-entity slot. For ordinary contexts, `amdgpu_ctx_init_entity()` gives that entity the priority's scheduler array; the DRM scheduler load-balances across the actual schedulers. The userspace ring index is not a direct physical MEC queue selector.
 - Secure contexts use `adev->secure_ring`; very-high-priority compute contexts use `compute_ring[0]`.
 
