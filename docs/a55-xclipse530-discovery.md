@@ -119,3 +119,19 @@ The Samsung kernel internally classifies the target as `CHIP_VANGOGH_LITE`, repo
   https://github.com/JimVulkan/radv-xclipse
 
 The public RADV port is not a dependency, submodule, patch source, or binary source for this repository.
+
+
+## CI result for the queue-probe revision
+
+GitHub Actions run [51613394126](https://github.com/rt7q2/Lileos-xclipse530/actions/runs/51613394126) completed successfully for commit `db474f781f06782618f9e012757bf7aca005c89d`.
+
+- Linux x86-64 official Mesa RADV baseline: build succeeded.
+- Android ARM64 official Mesa RADV baseline: cross-build succeeded.
+- Android ARM64 read-only DRM IP probe: compiled and published.
+- These are build and discovery milestones only. They do not constitute Xclipse 530 support or a tested installable driver.
+
+## Submission boundary
+
+The next proof is not another GEM/context allocation. It is a bounded command-submission test that must establish, in order: a valid queue/ring mapping; a kernel-accepted IB; a GPU-originated completion fence; and a successful wait on that completion. A successful CS ioctl alone is insufficient if completion is not observed. RADV's winsys submits IB descriptors through the AMDGPU CS interface and tracks the returned fence/sequence state; its command packets and register programming must also match the actual command processor. See the [RADV driver architecture documentation](https://docs.mesa3d.org/drivers/radv.html).
+
+Do not send a guessed PM4 packet or treat a no-op submission as safe until the exact Samsung Vangogh Lite command-processor packet semantics and required IB setup are established. No GPU submission has yet been performed by this project.
