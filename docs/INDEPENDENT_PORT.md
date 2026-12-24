@@ -325,6 +325,7 @@ Interpretation:
 - SGPU exposes one GFX IP instance and one COMPUTE IP instance through the AMDGPU query ABI.
 - Both report IP version 10.0. This is the kernel-reported IP version field; do not equate it automatically with a complete Navi10 ASIC identity or infer shader ISA/register compatibility from it.
 - GFX ring mask `0x0f` and COMPUTE ring mask `0x07` advertise nonzero ring bitmasks. They do not prove that any ring can safely accept command submissions.
+- The matching A556E SGPU source explains COMPUTE `0x07`: the Vangogh Lite queue-acquire policy reserves MEC queue 3 for TMZ and creates three ordinary compute ring structures (queues 0–2) when CWSR is disabled. Queue 0 is reserved for the ACE tunnel, leaving queues 1 and 2 in the ordinary compute scheduler pool. These masks are scheduler-ready ring-entity counts, not physical queue bitmaps. See [the exact SGPU command-submission audit](a55-command-submission-audit.md).
 - Both IP capability flag fields are zero. Preserve this as reported; do not synthesize feature bits.
 - DMA count is zero in this query. This means no DMA IP instance was reported by this interface/query; it does not prove the physical GPU has no copy engine or that all copy paths are absent.
 - IB start and size alignments are 32 bytes for both reported IPs.
