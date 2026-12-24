@@ -114,7 +114,7 @@ static int test_binary_syncobj(int fd)
     }
     printf("BINARY_CREATE=PASS handle=%u\n", handle);
 
-    uint64_t handle_ptr = handle;
+    uint32_t handle_ptr = handle;
     struct drm_syncobj_array signal = {
         .handles = (uint64_t)(uintptr_t)&handle_ptr,
         .count_handles = 1,
@@ -160,7 +160,7 @@ static int test_timeline_syncobj(int fd)
     }
     printf("TIMELINE_CREATE=PASS handle=%u\n", handle);
 
-    uint64_t handle_value = handle;
+    uint32_t handle_value = handle;
     uint64_t point_value = 1;
     struct drm_syncobj_timeline_array signal = {
         .handles = (uint64_t)(uintptr_t)&handle_value,
