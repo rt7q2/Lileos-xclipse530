@@ -48,6 +48,8 @@ jobs:
             tools/a55_cs_probe.c -o a55-cs-probe
           "$CC" -std=c11 -O2 -Wall -Wextra -Werror \
             tools/a55_radv_preflight.c -o a55-radv-preflight
+          "$CC" -std=c11 -O2 -Wall -Wextra -Werror \
+            tools/a55_vulkan_profile.c -ldl -o a55-vulkan-profile
           file a55-radv-preflight
           file a55-cs-probe
           file a55-vulkan-profile
