@@ -20,6 +20,13 @@ The branch builds an unmodified upstream RADV baseline for Linux x86-64 and Andr
 - Android AArch64 host-side syncobj probe: [artifact](https://github.com/rt7q2/Lileos-xclipse530/actions/runs/51604904175/artifacts/17774249783). It creates/signals/waits/destroys temporary binary and timeline syncobjs; it does not submit GPU work.
 - CI run: https://github.com/rt7q2/Lileos-xclipse530/actions/runs/51604904175 (both build jobs successful).
 
+## Current source-level blockers
+
+- The CI-pinned Mesa commit `a65089dfcee7f9d36fe1f0a72aacd8bfa4562bb8` requires DRM 3.42.0; the A55 meets that floor exactly.
+- Pinned Mesa does not map family 147/MGFX to a chip, and raw GFX 10.0 does not map to a supported `gfx_level`.
+- No A55 RADV Vulkan ICD has been initialized or used to submit a userspace command buffer.
+- See [pinned Mesa discovery audit](docs/a55-pinned-mesa-discovery-audit.md) for the ordered source-level gates.
+
 ## Required evidence before claiming compatibility
 
 1. Host-side binary and timeline syncobj probe results from the actual A55 render node.
