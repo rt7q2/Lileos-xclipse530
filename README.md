@@ -47,6 +47,7 @@ Until the independent hardware-support work is implemented and tested, this bran
 - [A55 pinned Mesa discovery audit](docs/a55-pinned-mesa-discovery-audit.md)
 - [A55 first controlled CS probe](docs/a55-first-cs-probe.md)
 - [Xclipse 530 hardware and shader-target profile](docs/a55-xclipse530-hardware-profile.md)
+- [Samsung MGFX1 identity audit](docs/a55-samsung-gpu-identity-audit.md)
 - [A55 command-submission audit](docs/a55-command-submission-audit.md)
 - [A55 preflight and syncobj probe](docs/a55-radv-preflight.md)\n- [A55 stock Vulkan shader-core profile probe](docs/a55-vulkan-profile.md)
 - [A55 Vulkan compute shader execution probe](docs/a55-vulkan-compute-probe.md)
