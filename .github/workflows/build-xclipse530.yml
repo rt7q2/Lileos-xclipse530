@@ -37,6 +37,11 @@ jobs:
           python3 -m pip install --break-system-packages 'meson>=1.4.0'
           meson --version
 
+      - name: Validate read-only shell probe syntax
+        run: |
+          sh -n tools/a55_sgpu_status.sh
+          sh -n tools/a55_ring_inventory.sh
+
       - name: Compile read-only A55 preflight probe
         run: |
           gcc -std=c11 -O2 -Wall -Wextra -Werror \
