@@ -343,3 +343,34 @@ A positive `DRM_CAP_SYNCOBJ` result is necessary evidence but not by itself proo
 
 UAPI reference: Linux DRM defines the syncobj and timeline capability IDs as `0x13` and `0x14` respectively: https://kernel.googlesource.com/pub/scm/linux/kernel/git/torvalds/linux/+/master/include/uapi/drm/drm.h
 Mesa's DRM 3.42 source gate and required syncobj wait provider: https://chromium.googlesource.com/external/gitlab.freedesktop.org/mesa/mesa/+/a65089dfcee7f9d36fe1f0a72aacd8bfa4562bb8/src/amd/common/ac_gpu_info.c
+
+
+## Confirmed A55 DRM synchronization capabilities (2026-12-24)
+
+The user reran the updated read-only probe. The kernel returned:
+
+```text
+SYNCOBJ=PASS value=1
+SYNCOBJ_TIMELINE=PASS value=1
+```
+
+Interpretation:
+- The A55 DRM node advertises basic DRM syncobj support.
+- It also advertises timeline syncobj support.
+- This satisfies the kernel capability-advertisement check for both capability IDs queried by the probe.
+- It does not yet prove that the exact Mesa/libdrm sync provider selected at runtime exposes non-null `wait` and `timeline_wait` callbacks or that create/wait/destroy semantics work. No syncobj was created and no wait ioctl was issued.
+
+The pinned upstream Mesa commit `a65089dfcee7f9d36fe1f0a72aacd8bfa4562bb8` confirms:
+- DRM minor 42 is accepted.
+- `ac_drm_device_get_sync_provider(dev)->wait` must be non-null.
+- `has_timeline_syncobj` is derived from whether the provider's `timeline_wait` callback is non-null.
+- Its chip-identification switch still does not contain family ID 147 / an Xclipse family case, so syncobj capability does not remove the independent GPU-family identification blocker.
+
+Source: https://chromium.googlesource.com/external/gitlab.freedesktop.org/mesa/mesa/+/a65089dfcee7f9d36fe1f0a72aacd8bfa4562bb8/src/amd/common/ac_gpu_info.c
+
+### Revised next engineering gates
+
+1. Audit the pinned Mesa revision's actual DRM sync-provider construction and libdrm dependency to determine whether the reported capabilities yield the required `wait` and `timeline_wait` callbacks. Do not run syncobj creation/wait tests until their ABI and cleanup/error behavior have been reviewed.
+2. Audit the older Mesa revision's AMDGPU discovery requirements beyond the DRM gate: mandatory firmware-version queries, memory info, address-space, tiling, and IP metadata. Existing read-only probes do not yet establish these.
+3. Establish Xclipse 530's actual hardware generation, register/ISA model, memory topology, and firmware contract from reliable sources before adding a family mapping. Do not infer Navi compatibility from `GFX_VERSION=10.0`, family ID 147, or device ID 0x73a0 alone.
+4. Only after those checks, implement a narrowly scoped upstream-Mesa-based Xclipse bring-up path and build it. No RADV runtime or game rendering has been demonstrated yet.
