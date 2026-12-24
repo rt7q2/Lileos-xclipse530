@@ -1,9 +1,11 @@
 /*
  * Read-only RADV preflight for Samsung Xclipse / AMDGPU-compatible DRM nodes.
  *
- * Queries read-only AMDGPU_INFO_ACCEL_WORKING, DEV_INFO, FW_VERSION, and MEMORY.
- * No GEM allocation, VM operation, context creation, register read, syncobj
- * creation, queue submission, or hardware state change is performed.
+ * Mirrors the read-only libdrm discovery queries used by RADV: ACCEL_WORKING,
+ * DEV_INFO, one whitelisted GB_ADDR_CONFIG info query, FW_VERSION, and MEMORY.
+ * No GEM allocation, VM operation, context creation, syncobj creation, or
+ * command submission is performed. The GB_ADDR_CONFIG query is documented
+ * in the source as a kernel-cached value for this Samsung Vangogh Lite path.
  *
  * UAPI structure layouts are from Linux v6.1:
  * include/uapi/drm/amdgpu_drm.h
@@ -23,6 +25,7 @@
 #define AMDGPU_INFO_ACCEL_WORKING 0x00
 #define AMDGPU_INFO_DEV_INFO 0x16
 #define AMDGPU_INFO_FW_VERSION 0x0e
+#define AMDGPU_INFO_READ_MMR_REG 0x15
 #define AMDGPU_INFO_MEMORY 0x19
 #define AMDGPU_INFO_FW_GFX_ME 0x04
 #define AMDGPU_INFO_FW_GFX_PFP 0x05
@@ -36,6 +39,7 @@ struct drm_amdgpu_info {
         struct { uint32_t id, pad; } mode_crtc;
         struct { uint32_t type, ip_instance; } query_hw_ip;
         struct { uint32_t fw_type, ip_instance, index, pad; } query_fw;
+        struct { uint32_t dword_offset, count, instance, flags; } read_mmr_reg;
         uint8_t raw[16];
     } arg;
 };
@@ -83,6 +87,32 @@ static int query_info(int fd, uint32_t query, void *out, uint32_t size)
     return ioctl(fd, DRM_IOCTL_AMDGPU_INFO, &req);
 }
 
+
+/*
+ * libdrm's amdgpu_query_gpu_info_init() issues this exact query:
+ * amdgpu_read_mm_registers(dev, 0x263e, 1, 0xffffffff, 0, &gb_addr_cfg).
+ * Samsung's nv_read_register() whitelists mmGB_ADDR_CONFIG and returns
+ * adev->gfx.config.gb_addr_config from cached kernel state for Vangogh Lite.
+ */
+static void query_libdrm_gb_addr_config(int fd)
+{
+    struct drm_amdgpu_info req;
+    uint32_t value = 0;
+    memset(&req, 0, sizeof(req));
+    req.return_pointer = (uint64_t)(uintptr_t)&value;
+    req.return_size = sizeof(value);
+    req.query = AMDGPU_INFO_READ_MMR_REG;
+    req.arg.read_mmr_reg.dword_offset = 0x263e;
+    req.arg.read_mmr_reg.count = 1;
+    req.arg.read_mmr_reg.instance = UINT32_MAX;
+    req.arg.read_mmr_reg.flags = 0;
+    if (ioctl(fd, DRM_IOCTL_AMDGPU_INFO, &req) < 0) {
+        printf("LIBDRM_GB_ADDR_CONFIG=FAIL errno=%d (%s)\n",
+               errno, strerror(errno));
+        return;
+    }
+    printf("LIBDRM_GB_ADDR_CONFIG=PASS value=0x%08x\n", value);
+}
 
 static void query_firmware(int fd, const char *name, uint32_t fw_type)
 {
@@ -200,6 +230,7 @@ int main(int argc, char **argv)
         puts("ADDRESS32_HI=UNAVAILABLE (empty VA range)");
     }
 
+    query_libdrm_gb_addr_config(fd);
     query_firmware(fd, "FW_GFX_ME", AMDGPU_INFO_FW_GFX_ME);
     query_firmware(fd, "FW_GFX_PFP", AMDGPU_INFO_FW_GFX_PFP);
     query_firmware(fd, "FW_GFX_MEC", AMDGPU_INFO_FW_GFX_MEC);
