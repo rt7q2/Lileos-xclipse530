@@ -27,6 +27,7 @@ jobs:
           meson --version
 
       - name: Install Android NDK
+        id: setup-ndk
         uses: nttld/setup-ndk@v1
         with:
           ndk-version: r29
@@ -43,17 +44,22 @@ jobs:
 
       - name: Configure Android ARM64 RADV
         shell: bash
+        env:
+          ANDROID_NDK_HOME: ${{ steps.setup-ndk.outputs.ndk-path }}
         run: |
+          set -euxo pipefail
+          test -x "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-ar"
+          test -x "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-strip"
           cat > android-aarch64.ini <<EOF
           [constants]
           ndk = '$ANDROID_NDK_HOME'
           toolchain = ndk / 'toolchains/llvm/prebuilt/linux-x86_64/bin'
 
           [binaries]
-          ar = toolchain / 'aarch64-linux-android-ar'
+          ar = toolchain / 'llvm-ar'
           c = [toolchain / 'aarch64-linux-android34-clang']
           cpp = [toolchain / 'aarch64-linux-android34-clang++', '-fno-exceptions', '-fno-unwind-tables', '-fno-asynchronous-unwind-tables', '--start-no-unused-arguments', '-static-libstdc++', '--end-no-unused-arguments']
-          strip = toolchain / 'aarch64-linux-android-strip'
+          strip = toolchain / 'llvm-strip'
           c_ld = 'lld'
           cpp_ld = 'lld'
 
