@@ -44,6 +44,14 @@ The user's latest read-only output:
 
 This closes the read-only discovery gaps for accelerator-working, the three GFX firmware metadata queries, memory, and VA manager limits. The zero VRAM heap is consistent with the SGPU system-memory/GTT model; it does not mean the GPU has no usable memory.
 
+## Queue availability: evidence requires recheck
+
+The saved probe notes conflict on `available_rings`: one record lists GFX/COMPUTE masks as `0x0f/0x07`, while another records zero masks. These values are not treated as resolved. Re-run the read-only IP query and preserve the complete output before deciding whether RADV can enumerate graphics/compute queues.
+
+This is a critical gate in the pinned Mesa source: an IP is counted as available only when `available_rings` is nonzero (unless the separate user-queue path is enabled), and initialization fails if both GFX and COMPUTE queue counts are zero. GEM allocation and GPU context/GPUVA lifecycle success do not prove that either queue can accept submissions.
+
+See `upstream-radv-a55-blockers.md` for the exact source-level audit.
+
 ## Important distinction: kernel IP version vs. shader ISA
 
 The earlier hardware-IP query returned GFX 10.0. That is the version reported by Samsung's kernel UAPI; it is not, by itself, a reliable statement of the ISA the compiler must emit.
