@@ -95,3 +95,26 @@ Therefore this phone's values mean:
 Samsung `gfx_v10_0_early_init()` initializes the configured array capacities to four GFX and four COMPUTE rings for Vangogh Lite. Later `gfx_v10_0_sw_init()` sets the one-ME/one-pipe/four-queue topology and initializes rings from enabled queue bitmaps. The read-only IP-info result consequently indicates one of the four configured compute ring slots did not contribute to the scheduler-ready count at query time, but does not identify which slot or why. The kernel log may expose the missing detail.
 
 This is a stronger and more precise interpretation than treating `available_rings` as a direct physical queue bitmap. It is also why the next probe collects only relevant kernel log messages and DRM sysfs identity; it does not attempt to guess or submit to a physical queue.
+
+
+## Meaning of `sched.ready`: a kernel ring self-test has passed
+
+The audited kernel's `amdgpu_ring_test_helper()` calls `amdgpu_ring_test_ring()` and sets:
+
+```c
+ring->sched.ready = !r;
+```
+
+The Vangogh Lite `gfx_v10_0_ring_test_ring()` implementation emits a `PACKET3_WRITE_DATA` packet to write a scratch register, then polls that register for the expected value. On timeout it returns `-ETIMEDOUT`; the ring is not marked ready.
+
+This changes the strength of the phone's IP-info result:
+
+- GFX `available_rings=0x0f` means four GFX ring array entries passed the kernel's ring self-test and were marked scheduler-ready.
+- COMPUTE `available_rings=0x07` means three COMPUTE ring array entries passed that ring self-test and were marked scheduler-ready.
+- This is real kernel-side command-processor activity, not merely advertised static topology. It is evidence that the SGPU kernel can execute its small ring-test packet on those ready ring instances.
+- The count-derived mask still does not preserve the identity of a missing ring if the ready entries were non-contiguous.
+- The ring self-test is **not** the same as a userspace `DRM_IOCTL_AMDGPU_CS` submission, a userspace IB execution, a RADV command buffer, or a Vulkan shader dispatch.
+
+The separate `gfx_v10_0_ring_test_ib()` function constructs an IB containing `PACKET3_WRITE_DATA`, submits it through the kernel's `amdgpu_ib_schedule()`, waits on a DMA fence, and checks a writeback value. The fact that `available_rings` counts `sched.ready` does not, by itself, establish that this IB test passed on every ring. The kernel's boot log is the next evidence source for ring-test and IB-test outcomes.
+
+**Updated assessment:** kernel-side ring execution is partially demonstrated by the ready-ring counts. User-originated CS submission and completion remain untested.
