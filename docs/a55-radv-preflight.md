@@ -1,0 +1,51 @@
+# A55 RADV preflight
+
+This is a read-only compatibility inventory for the Galaxy A55 render node. It is
+not a renderer test and does not claim RADV support.
+
+## Queries
+
+`tools/a55_radv_preflight.c` queries only:
+
+- `AMDGPU_INFO_ACCEL_WORKING`
+- `AMDGPU_INFO_DEV_INFO`
+- `AMDGPU_INFO_FW_VERSION` for GFX ME, GFX PFP, and GFX MEC
+- `AMDGPU_INFO_MEMORY`
+
+It does not create GEM objects, GPU virtual-memory mappings, contexts, syncobjs,
+or command submissions. It does not read MMIO registers.
+
+## Why these fields matter
+
+The pinned upstream Mesa RADV initialization path consumes device information,
+the GFX ME/MEC/PFP firmware metadata, the libdrm `address32_hi` software
+query, memory information, and chip identification. A successful ioctl proves
+only that the kernel answered that query; it does not prove command submission,
+shader execution, synchronization correctness, or rendering.
+
+The preflight prints `HIGH_VA_OFFSET` and `HIGH_VA_MAX`, then mirrors libdrm's
+read-only `address32_hi` calculation from its VA-manager limits. This is a
+calculated compatibility value, not a new kernel ioctl.
+
+## Current known A55 observations
+
+The device previously reported:
+
+- DRM driver name `amdgpu`, version `3.42.0`
+- Device ID `0x73a0`, family ID `147`, external revision `10`
+- One GFX IP instance and one COMPUTE IP instance, both reported as IP 10.0
+- Two active CUs, one shader engine, one shader array, wavefront size 32
+- GTT total about 5.54 GiB and dedicated VRAM total reported as zero
+- Syncobj and timeline-syncobj capability bits advertised by DRM
+
+These are kernel-reported metadata. In particular, family ID 147 is not mapped
+by the pinned upstream Mesa baseline, and the reported IP version does not by
+itself establish ISA or register-map compatibility.
+
+## Next gate
+
+Use the firmware and address-space results to decide whether the stock RADV
+device-discovery path can proceed. Only after discovery is understood should
+the project consider any controlled allocation/VM/context tests. Queue
+submission remains out of scope until the kernel's submission and fence
+semantics are independently established.
