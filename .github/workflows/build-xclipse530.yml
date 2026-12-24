@@ -155,6 +155,23 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+      - name: Compile Android arm64 context and GPUVM lifecycle probe
+        run: |
+          NDK="$ANDROID_HOME/ndk/29.0.14206865"
+          CC="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android34-clang"
+          "$CC" -std=c11 -O2 -Wall -Wextra -Werror \
+            tools/a55_vm_probe.c -o a55-vm-probe
+          file a55-vm-probe
+          readelf -h a55-vm-probe | grep -E 'Class:|Machine:'
+
+      - name: Publish Android arm64 context and GPUVM probe
+        uses: actions/upload-artifact@v4
+        with:
+          name: a55-vm-probe-android-arm64-${{ github.sha }}
+          path: a55-vm-probe
+          if-no-files-found: error
+          retention-days: 7
+
       - name: Install Mesa build dependencies
         run: |
           sudo apt-get update
