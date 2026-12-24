@@ -37,6 +37,12 @@ struct lileos_mgfx1_profile {
    uint32_t reference_shader_core_gfx_minor;
    uint32_t reference_register_interface_gfx_major;
    uint32_t reference_register_interface_gfx_minor;
+   /* Samsung SGPU source includes gc_10_4_0 register headers. This is the
+    * kernel register-definition revision, not a shader ISA or ACO target.
+    */
+   uint32_t kernel_register_header_gfx_major;
+   uint32_t kernel_register_header_gfx_minor;
+   uint32_t kernel_register_header_gfx_revision;
    bool reference_architecture_hypothesis_verified;
    uint32_t shader_engines;
    uint32_t shader_arrays_per_engine;
