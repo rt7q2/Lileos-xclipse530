@@ -30,6 +30,10 @@ lileos_mgfx1_identify(const struct lileos_drm_identity *id,
       .wavefront_size = 64,
       .stock_vulkan_graphics_queues = 4,
       .stock_vulkan_compute_queues = 2,
+      .kernel_compute_ring_count = 3,
+      .reserved_ace_queue = 0,
+      .reserved_tmz_queue = 3,
+      .ordinary_compute_scheduler_count = 2,
       .shader_isa_known = false,
    };
 
