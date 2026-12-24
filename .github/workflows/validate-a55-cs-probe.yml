@@ -11,6 +11,8 @@ on:
       - tools/a55_vulkan_profile.c
       - tools/a55_vulkan_compute_probe.c
       - tools/extract_a55_compute_spirv.py
+      - docs/a55-vulkan-compute-probe.md
+      - docs/a55-samsung-gpu-identity-audit.md
       - src/mgfx1_profile.c
       - src/mgfx1_profile.h
       - tests/test_mgfx1_profile.c
