@@ -43,7 +43,25 @@ This establishes only basic allocation/context/VM lifecycle compatibility throug
 
 If a step fails, preserve the exact errno and message. Do not retry repeatedly or increase allocation sizes; one failed lifecycle probe is sufficient evidence for the next source-level investigation.
 
-
 ## Validation boundary
 
 The CI compiler check verifies the Android ARM64 ABI layout and warnings-as-errors build only. Actual kernel acceptance must be measured on the phone; a successful cross-build is not a PASS for GEM, context, or GPUVM operations.
+
+## Observed A55 result
+
+**Hardware run:** 2026-12-24, Galaxy A55 SM-A556E, `/dev/dri/renderD128`, executed as root.
+
+```text
+OPEN=PASS
+GTT_GEM_CREATE=PASS handle=1 size=4096 alignment=4096
+CTX_CREATE=PASS id=1
+GPU_VA_MAP=PASS va=0x8010000 size=4096
+GPU_VA_UNMAP=PASS
+CTX_DESTROY=PASS
+GEM_CLOSE=PASS
+GPU_SUBMISSION=NOT_TESTED
+SHADER_EXECUTION=NOT_TESTED
+MODE=ONE_4K_GTT_BO_CONTEXT_AND_GPUVA_LIFECYCLE
+```
+
+All bounded operations in this probe passed on the phone. This is direct evidence for the tested GEM/context/GPUVA lifecycle only; it is not evidence of command submission, shader execution, or a working RADV Vulkan driver.
