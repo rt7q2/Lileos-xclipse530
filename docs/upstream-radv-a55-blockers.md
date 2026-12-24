@@ -45,11 +45,13 @@ The pinned source's `device_info.family` switch has no case for 147. If the obse
 
 The device ID `0x73a0` and external revision `10` are not sufficient grounds to alias the chip to a desktop ASIC. Such an alias would implicitly select register maps, workarounds, cache/topology assumptions, memory behavior, and compiler features that have not been validated.
 
-### 2. GFX IP 10.0 is not mapped to a gfx_level
+### 2. Kernel-reported GFX IP 10.0 needs an MGFX-specific interpretation
 
-The same source maps GFX 10.3 to `GFX10_3` and GFX 10.1 to `GFX10`, but does not map GFX 10.0. The observed A55 IP version is exactly 10.0. Even after family identification is implemented, this source path would reach its unknown-GFX-version failure unless a correct, evidence-backed mapping is added.
+The same source maps GFX 10.3 to `GFX10_3` and GFX 10.1 to `GFX10`, but does not map GFX 10.0. The phone reports exactly 10.0. That is a real blocker for unmodified upstream discovery.
 
-Do not silently rewrite 10.0 to 10.1 or 10.3. The major/minor pair is kernel-reported metadata, not a complete ISA or register-map specification.
+Further investigation resolved the apparent contradiction: Samsung's A55 kernel identifies the device as MGFX1_MID from `chip_revision=0x01300100`, and a public reverse-engineered Xclipse RADV port treats Samsung's raw 10.0 report as a kernel reporting quirk. It routes the command processor through a GFX10.3 compatibility level while separately selecting a GFX11 shader-core path. This is empirical reverse-engineering, not a generic upstream rule and not proof that Xclipse implements all desktop GFX11 capabilities.
+
+For this project, do not blindly alias the device to a desktop Navi chip. Add an explicit MGFX1 target with separate command-processor and shader-core properties, and validate every dependent compiler/register path.
 
 ## Firmware and address-space preflight
 
