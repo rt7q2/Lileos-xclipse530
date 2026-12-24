@@ -89,6 +89,14 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+      - name: Build summary
+        run: |
+          {
+            echo "## Official Mesa RADV Linux baseline build"
+            echo "- Source commit: a65089dfcee7f9d36fe1f0a72aacd8bfa4562bb8"
+            echo "- Result: Linux host RADV library compiled; not Android and not Xclipse-enabled."
+          } >> "$GITHUB_STEP_SUMMARY"
+
   build-radv-android-aarch64:
     runs-on: ubuntu-24.04
     timeout-minutes: 90
@@ -186,14 +194,10 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-      - name: Build summary
+      - name: Android build summary
         run: |
           {
-            echo "## Official Mesa RADV baseline build"
-            echo
-            echo "- Source: https://gitlab.freedesktop.org/mesa/mesa"
-            echo "- Pinned commit: $MESA_COMMIT"
-            echo "- Result: upstream Linux RADV shared library compiled."
-            echo "- Scope: compile baseline only; not an Xclipse 530-enabled driver and not an Android package."
-            echo "- Device validation: not performed."
+            echo "## Official Mesa Android arm64 RADV cross-build"
+            echo "- Source commit: a65089dfcee7f9d36fe1f0a72aacd8bfa4562bb8"
+            echo "- Result: Android arm64 compilation only; no Xclipse hardware support or device validation implied."
           } >> "$GITHUB_STEP_SUMMARY"
