@@ -50,7 +50,10 @@ static void assert_rejection_preserves_output(struct lileos_drm_identity *id)
    assert(after.shader_engines == before.shader_engines);
    assert(after.shader_arrays_per_engine == before.shader_arrays_per_engine);
    assert(after.compute_units_per_array == before.compute_units_per_array);
-   assert(after.wavefront_size == before.wavefront_size);
+   assert(after.kernel_reported_wavefront_size == before.kernel_reported_wavefront_size);
+   assert(after.stock_vulkan_reported_wavefront_size == before.stock_vulkan_reported_wavefront_size);
+   assert(after.stock_vulkan_subgroup_size_min == before.stock_vulkan_subgroup_size_min);
+   assert(after.stock_vulkan_subgroup_size_max == before.stock_vulkan_subgroup_size_max);
    assert(after.stock_vulkan_graphics_queues == before.stock_vulkan_graphics_queues);
    assert(after.stock_vulkan_compute_queues == before.stock_vulkan_compute_queues);
    assert(after.kernel_compute_ring_count == before.kernel_compute_ring_count);
@@ -73,7 +76,10 @@ int main(void)
    assert(profile.shader_engines == 1);
    assert(profile.shader_arrays_per_engine == 1);
    assert(profile.compute_units_per_array == 2);
-   assert(profile.wavefront_size == 64);
+   assert(profile.kernel_reported_wavefront_size == 32);
+   assert(profile.stock_vulkan_reported_wavefront_size == 64);
+   assert(profile.stock_vulkan_subgroup_size_min == 32);
+   assert(profile.stock_vulkan_subgroup_size_max == 64);
    assert(profile.stock_vulkan_graphics_queues == 4);
    assert(profile.stock_vulkan_compute_queues == 2);
    assert(profile.kernel_compute_ring_count == 3);
