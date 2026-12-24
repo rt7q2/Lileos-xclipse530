@@ -7,6 +7,8 @@ on:
     paths:
       - tools/audit_mesa_mgfx1_gates.py
       - .github/workflows/audit-mesa-mgfx1.yml
+      - docs/upstream-radv-a55-blockers.md
+      - docs/a55-pinned-mesa-discovery-audit.md
 permissions:
   contents: read
 jobs:
