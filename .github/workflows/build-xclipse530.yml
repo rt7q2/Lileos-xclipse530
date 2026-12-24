@@ -43,6 +43,12 @@ jobs:
             tools/a55_radv_preflight.c -o /tmp/a55-radv-preflight
           file /tmp/a55-radv-preflight
 
+      - name: Compile host-only syncobj ABI probe
+        run: |
+          gcc -std=c11 -O2 -Wall -Wextra -Werror \
+            tools/a55_syncobj_probe.c -o /tmp/a55-syncobj-probe
+          file /tmp/a55-syncobj-probe
+
       - name: Fetch pinned official Mesa baseline
         run: |
           git clone --filter=blob:none --no-checkout --depth=1 https://gitlab.freedesktop.org/mesa/mesa.git mesa-upstream
@@ -108,6 +114,23 @@ jobs:
         uses: android-actions/setup-android@v3
         with:
           packages: 'ndk;29.0.14206865'
+
+      - name: Compile Android arm64 syncobj probe
+        run: |
+          NDK="$ANDROID_HOME/ndk/29.0.14206865"
+          CC="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android34-clang"
+          "$CC" -std=c11 -O2 -Wall -Wextra -Werror \
+            tools/a55_syncobj_probe.c -o a55-syncobj-probe
+          file a55-syncobj-probe
+          readelf -h a55-syncobj-probe | grep -E 'Class:|Machine:'
+
+      - name: Publish Android arm64 syncobj probe
+        uses: actions/upload-artifact@v4
+        with:
+          name: a55-syncobj-probe-android-arm64-${{ github.sha }}
+          path: a55-syncobj-probe
+          if-no-files-found: error
+          retention-days: 7
 
       - name: Install Mesa build dependencies
         run: |
