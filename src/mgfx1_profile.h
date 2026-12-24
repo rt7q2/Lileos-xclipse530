@@ -27,6 +27,17 @@ struct lileos_drm_identity {
 struct lileos_mgfx1_profile {
    const char *marketing_name;
    const char *kernel_asic_name;
+   const char *reference_codename;
+   /*
+    * Candidate model reported by the independent RADV Xclipse reference.
+    * These fields are provenance only and must never drive ACO selection
+    * until verified against this device's ISA and register behavior.
+    */
+   uint32_t reference_shader_core_gfx_major;
+   uint32_t reference_shader_core_gfx_minor;
+   uint32_t reference_register_interface_gfx_major;
+   uint32_t reference_register_interface_gfx_minor;
+   bool reference_architecture_hypothesis_verified;
    uint32_t shader_engines;
    uint32_t shader_arrays_per_engine;
    uint32_t compute_units_per_array;
