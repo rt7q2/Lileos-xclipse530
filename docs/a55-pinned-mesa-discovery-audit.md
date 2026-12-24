@@ -93,3 +93,19 @@ The raw kernel UAPI count is `COMPUTE available_rings=0x07` (three ready ring st
 The public SM-A5560 Xclipse 530 Vulkan report independently exposes four graphics queues and **two compute-only queues**. This agrees with the SGPU source and is stronger evidence for the userspace queue-family shape than the raw count-derived UAPI mask.
 
 Therefore a future MGFX-specific RADV profile must not blindly expose three ordinary compute queues from `bitcount(0x07)`. It should expose two normal compute queues (while preserving the kernel's context-entity/scheduler mapping) and four graphics queues. This is a device-specific queue policy quirk, not a reason to alter generic AMDGPU behavior.
+
+## Stock Vulkan shader/subgroup runtime evidence (2026-12-24)
+
+The on-device compute probe was run through the Android system loader and Samsung vendor Vulkan HAL. It reports:
+
+- Physical-device subgroup size: **64**.
+- Supported subgroup stages: 0x3f.
+- Supported subgroup operations: 0x6ff.
+- Maximum compute workgroup invocations: 1024.
+- A real compute dispatch completed and wrote the expected 0x00c0ffee sentinel.
+- VK_AMD_shader_info statistics query succeeds: 3 VGPRs and 12 SGPRs for the tiny sentinel shader.
+- VK_KHR_pipeline_executable_properties and its feature are advertised; executable metadata/statistics queries succeed.
+- The KHR executable record reports subgroupSize=1, conflicting with the physical-device subgroup property of 64. Treat that per-executable field as unreliable for this vendor implementation until independently corroborated; do not use it as the compiler wave size.
+- AMD disassembly and binary queries provide no shader code (DISASSEMBLY result -13; BINARY result -8). The KHR internal-representation query returns one record named ISA.cs, but isText=false and dataSize=0; there is no retrievable ISA payload.
+
+This is stock-driver evidence only. It confirms the advertised Vulkan subgroup size and a working compute path on Samsung's implementation. It does not establish the exact machine ISA, wavefront execution behavior of a custom shader, or ACO compatibility.
