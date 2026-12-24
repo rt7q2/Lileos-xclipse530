@@ -36,3 +36,35 @@ The actual GPU name and Vulkan version are printed by the executable and may dif
 - The probe does not change driver settings, install an ICD, or modify the device.
 
 A failure must be preserved with the complete stdout/stderr and Android logcat around the run. Do not interpret a successful build as a successful on-device shader dispatch.
+
+
+## SM-A556E live result (2026-12-24)
+
+The user executed the Android arm64 binary on the target phone. Initial execution from shared storage was blocked by Android's noexec mount policy; copying the same binary into Termux's private home directory allowed it to run.
+
+Observed output:
+
+\`\`\`text
+GPU=Samsung Xclipse 530
+VULKAN_API=1.3.304
+COMPUTE_SHADER_EXPECTED=0x00c0ffee
+COMPUTE_SHADER_ACTUAL=0x00c0ffee
+COMPUTE_SHADER=PASS
+\`\`\`
+
+### What this closes
+
+- The selected Samsung Vulkan ICD created a compute pipeline from the embedded SPIR-V module.
+- The compute queue dispatched the shader.
+- The shader's storage-buffer write became visible to the host after fence completion and the required memory visibility operation.
+- The host readback exactly matched the expected sentinel.
+
+This is the first confirmed shader execution on the user's exact SM-A556E in this project. It closes the stock-driver shader-execution baseline gate.
+
+### What remains open
+
+- The selected ICD was Samsung's proprietary driver, not the independent Lileos/RADV ICD.
+- This single shader does not identify the hardware ISA, validate ACO's instruction selection, or prove support for the full RDNA instruction set.
+- It does not validate graphics stages, images, descriptors beyond this storage buffer, barriers across queues, or long-running workloads.
+
+Next compiler bring-up should use this known-good SPIR-V workload as a differential reference, then add isolated arithmetic, memory, subgroup and synchronization cases while preserving the exact output checks.
