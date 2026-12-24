@@ -60,6 +60,12 @@ jobs:
             tools/a55_gem_probe.c -o /tmp/a55-gem-probe
           file /tmp/a55-gem-probe
 
+      - name: Compile bounded GFX and compute CS probe
+        run: |
+          gcc -std=c11 -O2 -Wall -Wextra -Werror \
+            tools/a55_cs_probe.c -o /tmp/a55-cs-probe
+          file /tmp/a55-cs-probe
+
       - name: Fetch pinned official Mesa baseline
         run: |
           git clone --filter=blob:none --no-checkout --depth=1 https://gitlab.freedesktop.org/mesa/mesa.git mesa-upstream
@@ -191,6 +197,23 @@ jobs:
         with:
           name: a55-vm-probe-android-arm64-${{ github.sha }}
           path: a55-vm-probe
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Compile Android arm64 bounded GFX and compute CS probe
+        run: |
+          NDK="$ANDROID_HOME/ndk/29.0.14206865"
+          CC="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android34-clang"
+          "$CC" -std=c11 -O2 -Wall -Wextra -Werror \
+            tools/a55_cs_probe.c -o a55-cs-probe
+          file a55-cs-probe
+          readelf -h a55-cs-probe | grep -E 'Class:|Machine:'
+
+      - name: Publish Android arm64 bounded GFX and compute CS probe
+        uses: actions/upload-artifact@v4
+        with:
+          name: a55-cs-probe-android-arm64-${{ github.sha }}
+          path: a55-cs-probe
           if-no-files-found: error
           retention-days: 7
 
