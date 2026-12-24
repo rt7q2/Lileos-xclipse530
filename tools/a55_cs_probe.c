@@ -238,6 +238,11 @@ _Static_assert(sizeof(struct drm_amdgpu_cs_chunk_local) == 16, "CS chunk ABI");
 _Static_assert(sizeof(struct drm_amdgpu_cs_chunk_ib_local) == 32, "IB chunk ABI");
 _Static_assert(sizeof(union drm_amdgpu_cs_local) == 24, "CS ABI");
 _Static_assert(sizeof(union drm_amdgpu_wait_cs_local) == 32, "WAIT_CS ABI");
+_Static_assert(PACKET3_LOCAL(PACKET3_WRITE_DATA_LOCAL, 6) == 0xC0063700U,
+               "WRITE_DATA packet header");
+_Static_assert((WRITE_DATA_DST_SEL_LOCAL(WRITE_DATA_DST_SEL_MEMORY_ASYNC_LOCAL) |
+                WR_CONFIRM_LOCAL) == 0x00100500U,
+               "WRITE_DATA control word");
 
 static int ioctl_error(const char *name)
 {
