@@ -1,9 +1,7 @@
 name: test-mgfx1-profile
-
 on:
   push:
-    branches:
-      - mesa-independent-bootstrap
+    branches: [mesa-independent-bootstrap]
     paths:
       - src/a55/mgfx1_profile.c
       - src/a55/mgfx1_profile.h
@@ -16,10 +14,8 @@ on:
       - tests/test_mgfx1_profile.c
       - .github/workflows/test-mgfx1-profile.yml
   workflow_dispatch:
-
 permissions:
   contents: read
-
 jobs:
   test:
     runs-on: ubuntu-24.04
