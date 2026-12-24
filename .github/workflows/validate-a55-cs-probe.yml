@@ -32,7 +32,7 @@ jobs:
           gcc -std=c11 -O2 -Wall -Wextra -Werror \
             tools/a55_radv_preflight.c -o /tmp/a55-radv-preflight
           file /tmp/a55-radv-preflight
-          gcc -std=c11 -O2 -Wall -Wextra -Werror -Isrc \\
+          gcc -std=c11 -O2 -Wall -Wextra -Werror -Isrc \
             src/mgfx1_profile.c tests/test_mgfx1_profile.c -o /tmp/test-mgfx1-profile
           /tmp/test-mgfx1-profile
 
@@ -59,7 +59,7 @@ jobs:
           file a55-radv-preflight
           file a55-cs-probe
           file a55-vulkan-profile
-          "$CC" -std=c11 -O2 -Wall -Wextra -Werror -Isrc \\
+          "$CC" -std=c11 -O2 -Wall -Wextra -Werror -Isrc \
             src/mgfx1_profile.c tests/test_mgfx1_profile.c -o test-mgfx1-profile
           ./test-mgfx1-profile
           readelf -h a55-vulkan-profile | grep -E 'Class:|Machine:'
