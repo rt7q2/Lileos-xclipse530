@@ -184,3 +184,52 @@ Interpretation:
 - A successful `AMDGPU_INFO_DEV_INFO` is strong evidence that SGPU implements this AMDGPU query ABI. Compare the returned device/family/topology fields with independent A55 evidence; do not infer RADV compatibility from the ioctl alone.
 - `ENOTTY` or `EINVAL` on the AMDGPU query means this exact query ABI is not accepted as issued; preserve the errno and do not proceed to allocation or submission tests.
 - PRIME import/export bits describe advertised capability only; they do not prove that every dma-buf importer path is safe.
+
+
+## Confirmed SM-A556E AMDGPU query ABI (2026-12-24, on-device probe)
+
+The user ran `tools/a55_drm_ioctl_probe.c` on the actual SM-A556E as root. The read-only probe completed successfully:
+
+```text
+DEVICE=/dev/dri/renderD128
+OPEN_RENDER_NODE=PASS
+DRM_IOCTL_VERSION=PASS
+DRIVER_NAME=amdgpu
+DRIVER_VERSION=3.42.0
+DRIVER_DATE=20150101
+DRIVER_DESC=AMD GPU
+DRM_CAP_PRIME=PASS value=0x3
+PRIME_IMPORT=yes
+PRIME_EXPORT=yes
+AMDGPU_INFO_DEV_INFO=PASS
+DEVICE_ID=0x73a0
+CHIP_REV=19923200
+EXTERNAL_REV=10
+PCI_REV=0
+AMDGPU_FAMILY_ID=147
+SHADER_ENGINES=1
+SHADER_ARRAYS_PER_ENGINE=1
+GPU_COUNTER_FREQ_KHZ=25600
+MAX_ENGINE_CLOCK_KHZ=0
+MAX_MEMORY_CLOCK_KHZ=0
+ACTIVE_CU_COUNT=2
+PROBE_MODE=READ_ONLY
+```
+
+### What this proves
+
+- The real SGPU render node is present and can be opened from the tested root context. This supersedes the earlier inventory interpretation that the node was missing.
+- The kernel responds to `DRM_IOCTL_VERSION` as `amdgpu`, version `3.42.0`, even though the loaded platform module is named `sgpu`. The platform/module name and DRM userspace driver name are distinct identifiers.
+- `DRM_IOCTL_AMDGPU_INFO(AMDGPU_INFO_DEV_INFO)` succeeds on this exact phone. This directly confirms implementation of this AMDGPU device-info query ABI; it is no longer merely an external report or hypothesis.
+- The reported device ID is `0x73a0`, family ID is `147`, with one shader engine, one shader array per engine, and two active CUs.
+- PRIME capability bits `0x3` advertise both import and export. This does not prove every dma-buf importer/exporter path is correct or safe.
+
+### What this does not prove
+
+This is a decisive ABI milestone, not proof that upstream RADV will initialize or render correctly. It does not test GEM allocation, BO placement, GPU virtual memory, synchronization, queue/context creation, command submission, shader compilation, image formats, Android Vulkan loader integration, or sustained stability. The zero max-clock fields are reported as-is and must not be guessed or substituted.
+
+### Revised engineering direction
+
+Do not start by writing a replacement DRM winsys. The confirmed AMDGPU version and device-info query make upstream Mesa's existing AMDGPU/RADV path the first integration path to investigate. Next, inspect the exact official Mesa revision's device discovery and Xclipse family handling, then identify the earliest unsupported initialization assumption using source-level analysis. Any subsequent runtime probe must be narrowly scoped and reviewed for kernel risk before execution; do not jump directly to GEM/VM/command-submission tests.
+
+The source boundary remains unchanged: implementation work must come from the official Mesa repository and Linux UAPI only. No JimVulkan or other third-party Xclipse port code, patches, build scripts, or binaries.
