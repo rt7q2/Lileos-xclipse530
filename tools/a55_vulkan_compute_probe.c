@@ -23,32 +23,34 @@ static void dump_shader_disassembly(VkDevice device, VkPipeline pipeline)
       return;
    }
 
-   size_t size = 0;
+   size_t required = 0;
    VkResult result = get_shader_info(device, pipeline,
       VK_SHADER_STAGE_COMPUTE_BIT, VK_SHADER_INFO_TYPE_DISASSEMBLY_AMD,
-      &size, NULL);
-   if (result != VK_SUCCESS || size == 0 || size > 4u * 1024u * 1024u) {
-      printf("AMD_SHADER_DISASSEMBLY=UNAVAILABLE result=%d size=%zu\\n",
-             (int)result, size);
+      &required, NULL);
+   if (result != VK_SUCCESS || required == 0 || required > 4u * 1024u * 1024u) {
+      printf("AMD_SHADER_DISASSEMBLY=UNAVAILABLE result=%d size=%zu\n",
+             (int)result, required);
       return;
    }
 
-   char *text = calloc(size + 1, 1);
+   char *text = calloc(required + 1, 1);
    if (!text) {
       puts("AMD_SHADER_DISASSEMBLY=ALLOC_FAIL");
       return;
    }
+   size_t written = required;
    result = get_shader_info(device, pipeline,
       VK_SHADER_STAGE_COMPUTE_BIT, VK_SHADER_INFO_TYPE_DISASSEMBLY_AMD,
-      &size, text);
+      &written, text);
    if (result == VK_SUCCESS || result == VK_INCOMPLETE) {
-      text[size < 4u * 1024u * 1024u ? size : 4u * 1024u * 1024u] = '\\0';
+      if (written > required) written = required;
+      text[written] = '\0';
       puts("AMD_SHADER_DISASSEMBLY_BEGIN");
       fputs(text, stdout);
-      if (size && text[size - 1] != '\\n') putchar('\\n');
+      if (written && text[written - 1] != '\n') putchar('\n');
       puts("AMD_SHADER_DISASSEMBLY_END");
    } else {
-      printf("AMD_SHADER_DISASSEMBLY=FAIL result=%d\\n", (int)result);
+      printf("AMD_SHADER_DISASSEMBLY=FAIL result=%d\n", (int)result);
    }
    free(text);
 }
