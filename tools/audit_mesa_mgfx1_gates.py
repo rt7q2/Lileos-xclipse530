@@ -9,10 +9,28 @@ import sys
 
 ROOT = Path(sys.argv[1] if len(sys.argv) > 1 else "mesa")
 gpu = (ROOT / "src/amd/common/ac_gpu_info.c").read_text()
+family_header = (ROOT / "src/amd/addrlib/src/amdgpu_asic_addr.h").read_text()
+family_values = {
+    int(value, 0)
+    for value in __import__("re").findall(
+        r"^\\s*#define\\s+FAMILY_[A-Z0-9_]+\\s+(0x[0-9a-fA-F]+|[0-9]+)",
+        family_header,
+        __import__("re").M,
+    )
+}
 checks = {
     "unknown ASIC hard rejection": (
         'if (info->family == CHIP_UNKNOWN)' in gpu
         and 'AC_QUERY_GPU_INFO_UNIMPLEMENTED_HW' in gpu
+    ),
+    "observed family 147 absent from pinned Mesa family constants": (
+        147 not in family_values
+        and "case FAMILY_VGH:" in gpu
+        and "identify_chip(VANGOGH);" in gpu
+    ),
+    "VGH compatibility fix does not cover observed family 147": (
+        "device_info.family == FAMILY_VGH" in gpu
+        and "device_info.family == 147" not in gpu
     ),
     "GFX 10.0 absent from accepted version mapping": (
         'ver_major == 10 && info->ip[AMD_IP_GFX].ver_minor == 1' in gpu
@@ -27,5 +45,7 @@ for name, passed in checks.items():
     print(f"{name}: {'FOUND' if passed else 'NOT_FOUND'}")
 if not all(checks.values()):
     raise SystemExit("MESA_AUDIT=SOURCE_CHANGED_REVIEW_REQUIRED")
+print("MESA_FAMILY_VGH=144")
+print("OBSERVED_SGPU_FAMILY=147")
 print("MESA_AUDIT=PINNED_REJECTION_GATES_CONFIRMED")
 print("MGFX1_SUPPORT=NOT_IMPLEMENTED")
