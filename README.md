@@ -2,48 +2,49 @@
 
 # Lileos-xclipse530
 
-**Unofficial RADV Vulkan driver for Samsung Xclipse 530**
+**Independent Mesa/RADV porting effort for Samsung Galaxy A55 — Xclipse 530**
 
-![Release](https://img.shields.io/github/v/release/rt7q2/Osman-xclipse530?include_prereleases)
-![Downloads](https://img.shields.io/github/downloads/rt7q2/Osman-xclipse530/total)
 ![GPU](https://img.shields.io/badge/GPU-Xclipse_530-red)
 ![Platform](https://img.shields.io/badge/Android-14+-green)
-
-[**⬇️ Download**](https://github.com/rt7q2/Osman-xclipse530/releases) ·
-[**📝 Changelog**](CHANGELOG.md) ·
-[**🎮 Compatibility**](COMPATIBILITY.md) ·
-[**🐞 Report a bug**](https://github.com/rt7q2/Osman-xclipse530/issues)
+![Status](https://img.shields.io/badge/status-porting_work_in_progress-orange)
 
 </div>
 
 ---
 
-> [!NOTE]
-> Derived from [JimVulkan/radv-xclipse](https://github.com/JimVulkan/radv-xclipse),
-> a port of [Mesa](https://mesa3d.org) RADV to Samsung Xclipse GPUs.
-> Not affiliated with or endorsed by the upstream authors, Samsung or AMD.
+## Project goal
 
-## 📱 Target device
-Samsung Galaxy A55 (SM-A556E), Exynos 1480, Xclipse 530.
+Build and maintain an Xclipse 530 Vulkan driver using the official Mesa source tree as the upstream base, without importing or depending on JimVulkan's implementation.
 
-## 🛠️ Installation
-1. Download a zip from [Releases](https://github.com/rt7q2/Osman-xclipse530/releases). **Do not extract it.**
-2. Open the GPU driver settings in your emulator.
-3. Remove older versions, then import the zip and select it.
-4. Clear the shader cache.
-5. In Winlator, turn off **BCn emulation**.
+This repository is the project control plane (CI, build configuration, documentation and project-specific changes). The independent Xclipse hardware-support implementation does **not** exist yet. A successful Mesa source checkout or CI audit is not a usable driver.
 
-Files ending in `-vrs` trade some sharpness for less GPU work.
+## Target device
 
-## ⚠️ Status
-Experimental. GPU hangs can occur; reboot the phone before trying again.
+- Samsung Galaxy A55 (SM-A556E)
+- Exynos 1480
+- Samsung Xclipse 530
 
-## 🙏 Credits
-- [JimVulkan](https://github.com/JimVulkan): radv-xclipse
-- [Mesa](https://mesa3d.org) developers: RADV, ACO and NIR
-- Build changes prepared with me 😄
+## Current status
 
-## 📄 License
-Upstream Xclipse changes are MIT licensed, Copyright 2026 JimVulkan.
-Mesa files keep their own licenses. Changes in this repository are MIT licensed.
-Full notices are in `NOTICE.txt` inside each zip.
+- [x] Separate development branch created.
+- [x] Official Mesa upstream selected: https://gitlab.freedesktop.org/mesa/mesa
+- [x] Existing build workflow that fetched another developer's source is being retired.
+- [ ] Validate the Xclipse 530 kernel/userspace interface against upstream RADV's amdgpu winsys assumptions.
+- [ ] Implement independent device discovery, winsys/KMD integration and hardware-specific support.
+- [ ] Build an Android arm64 Vulkan ICD from the independent source.
+- [ ] Run Vulkan conformance/smoke tests and real-device stability tests on SM-A556E.
+- [ ] Profile GameNative/Winlator workloads and apply measured optimizations.
+
+## Important
+
+Until the independent hardware-support work is implemented and tested, this branch does not produce an installable Xclipse 530 driver. Do not install artifacts from the audit workflow; it intentionally produces none.
+
+## Documentation
+
+- [Independent porting plan](docs/INDEPENDENT_PORT.md)
+- [Compatibility status](COMPATIBILITY.md)
+- [Changelog](CHANGELOG.md)
+
+## Upstream
+
+Mesa is the only code upstream intended for this effort. The project will preserve Mesa's file-level licensing and notices, and will document every local patch with its rationale and test evidence.
