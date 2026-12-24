@@ -389,3 +389,30 @@ The pinned commit still has independent blockers after the DRM version check:
 3. **Remaining discovery gates:** the pinned source also requires GFX ME, MEC and PFP firmware queries, a usable address32_hi value from libdrm's VA-manager calculation, and `AMDGPU_INFO_MEMORY`. The existing `a55_radv_preflight.c` queries firmware and memory and prints a VA-derived address32 candidate, but the phone's corresponding result has not yet been recorded in this repository.
 
 Consequently the current pinned baseline is a useful compatibility starting point, not a ready driver. The next code work must preserve family 147 as an explicit unsupported MGFX target until the shader ISA, register/packet model, tiling, and compiler mapping are established. Do not force family 147 to VANGOGH/NAVI or rewrite 10.0 to 10.3 just to pass discovery.
+
+
+## Pinned Mesa integration audit (official Mesa commit a65089df)
+
+Source audited from the exact pinned upstream commit:
+
+- `src/amd/common/ac_gpu_info.c`
+- Source mirror: Chromium's read-only mirror of the official Mesa GitLab repository, pinned to `a65089dfcee7f9d36fe1f0a72aacd8bfa4562bb8`.
+
+### Confirmed RADV bring-up blockers
+
+1. **The current discovery code is not an integration point.** RADV obtains `struct radeon_info` by calling the AMD common DRM query path. That path sets `is_amdgpu`, queries AMDGPU device info, queue/IP data, firmware versions, memory info, then resolves `device_info.family` through a closed switch.
+2. **Unknown family is a hard rejection.** The switch initializes `info->family = CHIP_UNKNOWN`; after enumerating supported AMD family IDs, it returns `AC_QUERY_GPU_INFO_UNIMPLEMENTED_HW` if the value remains unknown. MGFX1 family ID 147 is not represented by a profile-only C file and cannot pass this gate merely because DRM version and IP queries work.
+3. **IP 10.0 is independently rejected.** The audited code maps GFX 10.3 and 10.1, but not 10.0. A device reporting GFX IP 10.0 reaches the explicit unknown-GFX-version failure. This is a second hard blocker even if family identification were added.
+4. **The path assumes AMD firmware and memory query contracts.** After family/IP identification, it unconditionally queries GFX ME, MEC and PFP firmware, SW address32 info, memory heaps and other device properties. Successful CS submission and syncobj probes do not establish these query contracts or the register/firmware programming assumptions RADV needs.
+5. **Compiler target is not selectable from this profile.** The profile intentionally leaves `shader_isa_known=false`; enabling a guessed GFX10/GFX10.1 target would create invalid code-generation assumptions. The A55's stock Vulkan wave size and queue counts are not proof of ACO ISA compatibility.
+
+### Engineering decision
+
+Do not add family 147 as an alias for VANGOGH, NAVI10, NAVI21, or another existing `CHIP_*` value. That would silently activate architecture-specific register, surface, cache, shader, and workaround assumptions throughout Mesa. Do not map IP 10.0 to GFX10.1 or GFX10.3 merely to pass the version switch.
+
+The next valid implementation stage is a separate MGFX1 hardware description and compiler/backend investigation, backed by the exact Samsung SGPU source and executable shader tests. Until the ISA and register model are established, RADV must fail closed rather than expose a Vulkan device that can submit command buffers but cannot safely execute shaders.
+
+### Current evidence boundary
+
+- Proven: A55 DRM 3.42 AMDGPU-compatible query/submit surface, graphics and compute queue submission, syncobj operations, GPUVA/GEM probes, and stock Vulkan device properties.
+- Not proven: ACO-compatible shader ISA, shader execution, RADV device initialization, memory/image layout compatibility, or Vulkan correctness.
