@@ -27,6 +27,27 @@ struct drm_amdgpu_info_local {
     } arg;
 };
 
+
+struct drm_get_cap_local {
+    uint64_t capability;
+    uint64_t value;
+};
+
+#define DRM_IOCTL_GET_CAP_LOCAL \
+    _IOWR('d', 0x0c, struct drm_get_cap_local)
+#define DRM_CAP_SYNCOBJ_LOCAL 0x13
+#define DRM_CAP_SYNCOBJ_TIMELINE_LOCAL 0x14
+
+static void query_drm_cap(int fd, const char *name, uint64_t cap_id) {
+    struct drm_get_cap_local cap;
+    memset(&cap, 0, sizeof(cap));
+    cap.capability = cap_id;
+    if (ioctl(fd, DRM_IOCTL_GET_CAP_LOCAL, &cap) == 0)
+        printf("%s=PASS value=%" PRIu64 "\\n", name, cap.value);
+    else
+        printf("%s=FAIL errno=%d (%s)\\n", name, errno, strerror(errno));
+}
+
 struct drm_amdgpu_info_hw_ip_local {
     uint32_t hw_ip_version_major;
     uint32_t hw_ip_version_minor;
