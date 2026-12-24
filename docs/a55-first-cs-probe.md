@@ -65,3 +65,11 @@ The matching SGPU source's `amdgpu_gem_timeout()` treats the WAIT_CS timeout as 
 ## Exact-target safety gate
 
 Before allocating a BO, the probe queries `AMDGPU_INFO_DEV_INFO` and both GFX/COMPUTE IP info records. It aborts without submitting if the device does not match family 147, device ID `0x73a0`, chip revision `0x01300100`, external revision 10, one GFX and one COMPUTE IP instance, IP version 10.0, 32-byte IB alignments, and the audited masks GFX `0x0f` / COMPUTE `0x07`. This makes the binary self-reject on another GPU or a changed kernel queue profile.
+
+## SM-A556E on-device result (user-provided)
+
+The user ran the identity-gated probe on the target handset. Device 0x73a0, chip revision 0x01300100, external revision 10, family 147; GFX 10.0 mask 0x0f and COMPUTE 10.0 mask 0x07, both 32/32 alignment. Both preflights passed.
+
+GTT allocation, mmap, context creation, GPU VA mapping and BO list creation passed. GFX and COMPUTE each accepted one CS, completed the fence wait and returned all four expected writeback words. All reported cleanup steps passed. Final result: `GPU_SUBMISSION=PASS GFX=PASS COMPUTE=PASS`.
+
+This is evidence of userspace command submission and GPU memory writeback on both paths, not shader execution or Vulkan compatibility. `SHADER_EXECUTION=NOT_TESTED`. Next milestone: establish the MGFX shader target and validate a minimal shader before enabling RADV.
