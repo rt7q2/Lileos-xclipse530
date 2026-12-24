@@ -1,0 +1,74 @@
+# Galaxy A55 / Xclipse 530: discovery results
+
+**Target:** Samsung Galaxy A55 SM-A556E, Exynos 1480, Android 17  
+**Kernel:** 6.1.162-android14-11  
+**Evidence:** read-only AMDGPU/SGPU queries run on `/dev/dri/renderD128`.
+
+## Identity: resolved
+
+The device reports:
+
+- AMDGPU-compatible DRM device ID: `0x73a0`
+- Kernel family: `147` (Samsung MGFX)
+- `chip_rev = 19923200 = 0x01300100`
+- External revision: `10 = 0x0a`
+
+Samsung's A55 kernel source defines the fields in GRBM_CHIP_REVISION as generation [31:24], model [23:16], EVT [15:8], and minor [7:0]. It defines MGFX1_MID as generation 1 and model 0x30. The A55 device tree sets `chip_revision = <0x01300100>`, and the SGPU kernel selects the M1_1 GPU-info firmware table for this revision.
+
+Therefore the identity is **MGFX1_MID, EVT0 — Xclipse 530**, not an unknown generic AMD PCI device. The codename **TITAN** is used by the independently developed RADV Xclipse implementation for this model.
+
+Do not identify Xclipse from PCI ID 0x73a0 alone: Samsung reuses that ID across multiple Xclipse generations. The revision field is essential.
+
+## Latest phone preflight
+
+The user's latest read-only output:
+
+| Query | Result |
+|---|---:|
+| Render-node open | PASS |
+| Device info | PASS |
+| Accelerator working | PASS, value 1 |
+| GFX ME firmware | PASS, version 4 |
+| GFX PFP firmware | PASS, version 3 |
+| GFX MEC firmware | PASS, version 2 |
+| Memory info | PASS |
+| VA alignment | 4096 |
+| VA offset | 0x08000000 |
+| VA max | 0x0000800000000000 |
+| High VA offset | 0xffff800000000000 |
+| High VA max | 0xfffffffff8000000 |
+| libdrm-compatible address32_hi | 0xffff8000 |
+| Dedicated VRAM total | 0 |
+| GTT total | 5,810,323,456 bytes (5,541.16 MiB) |
+| GTT usage at probe | 578,482,176 bytes (551.68 MiB) |
+
+This closes the read-only discovery gaps for accelerator-working, the three GFX firmware metadata queries, memory, and VA manager limits. The zero VRAM heap is consistent with the SGPU system-memory/GTT model; it does not mean the GPU has no usable memory.
+
+## Important distinction: kernel IP version vs. shader ISA
+
+The earlier hardware-IP query returned GFX 10.0. That is the version reported by Samsung's kernel UAPI; it is not, by itself, a reliable statement of the ISA the compiler must emit.
+
+The Samsung SGPU source classifies the A55 revision as MGFX1_MID and loads the matching M1_1 GPU-info table. A public, independently reverse-engineered RADV implementation handles Samsung's reported 10.0 value by normalizing MGFX GFX IP discovery to the GFX10.3 command-processor path, while separately selecting a GFX11 shader-core path for Xclipse devices. This is an empirical implementation strategy, not an upstream Mesa guarantee and not proof that every RDNA 3 desktop feature exists on Xclipse 530.
+
+For this project, the safe conclusion is:
+
+- Do not map raw kernel GFX 10.0 directly to desktop GFX10.0.
+- Treat Xclipse 530 as a distinct Samsung MGFX1 target.
+- Keep command-processor compatibility, shader ISA selection, descriptors, and register layout as separate decisions.
+- Do not advertise ray tracing or other unverified hardware features.
+
+## Remaining implementation blockers
+
+Read-only discovery is now good enough to move beyond basic probing, but it does not prove a working RADV device.
+
+1. **Register map:** the Samsung kernel ships a dedicated `gc_10_4_0_offset_m1.h` register-offset table and matching shader masks. The Titan register layout is not safely represented by merely selecting the generic GFX10.3 map. Context, SH, and UCONFIG register routing must be derived and validated independently.
+2. **Submission semantics:** ring masks and syncobj capability bits do not prove that context creation, IB submission, fence wait, timeline wait, or sync-file export behave as RADV expects.
+3. **Memory/tiling:** GTT-only heap reporting is known, but allocation flags, cache policy, VA mapping, tiling/swizzle, DCC/CMASK/HTILE, and Android gralloc interop still require implementation-level validation.
+4. **Compiler:** ACO's shader encoding and register programming must match the actual MGFX1 shader core. The GFX10.3 command path and GFX11 shader-core selection cannot be collapsed into one enum without validating all affected code paths.
+5. **Baseline:** the current CI builds an official Mesa Linux x86-64 baseline. It is not yet an Android ARM64 driver and is not installable on the A55.
+
+## Engineering decision
+
+The next useful project milestone is a **separate MGFX1/TITAN backend layer** over a pinned official Mesa baseline, with explicit gates for identity, command encoding, register mapping, memory, and synchronization. Avoid a one-line family alias or a forced IP-version substitution as a purported support patch.
+
+No code or binary from another RADV fork is imported into this repository. Public ports and Samsung's published kernel source are used only as technical references; all implementation in this repository remains independently authored.
