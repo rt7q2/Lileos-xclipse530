@@ -180,13 +180,13 @@ int main(void)
             VkPhysicalDeviceProperties2 p2 = {
                 .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PROPERTIES_2,
                 .pNext = &subgroup,
+            };
             if (VK_VERSION_MAJOR(props.apiVersion) > 1 ||
                 (VK_VERSION_MAJOR(props.apiVersion) == 1 && VK_VERSION_MINOR(props.apiVersion) >= 2) ||
                 driver_props_ext) {
                 driver.pNext = p2.pNext;
                 p2.pNext = &driver;
             }
-            };
             get_properties2(devices[d], &p2);
             if (p2.pNext == &driver) {
                 printf("DRIVER_NAME=%s\n", driver.driverName);
