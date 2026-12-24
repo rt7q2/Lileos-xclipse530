@@ -37,7 +37,7 @@ static const uint32_t compute_spv[] = {
    0x0004003b, 6, 10, 12,                /* Variable StorageBuffer */
    0x00050036, 1, 11, 0, 2,              /* Function */
    0x000200f8, 12,                       /* Label */
-   0x00050041, 7, 13, 10, 8,             /* AccessChain %buffer[0] */
+   0x00060041, 7, 13, 10, 8, 8,          /* AccessChain %buffer.member0[0] */
    0x0003003e, 13, 9,                    /* Store 0x00c0ffee */
    0x000100fd,                           /* Return */
    0x00010038                            /* FunctionEnd */
