@@ -43,7 +43,8 @@ Until the independent hardware-support work is implemented and tested, this bran
 ## Documentation
 
 - [Independent porting plan](docs/INDEPENDENT_PORT.md)
-- [A55 vendor-kernel hardware profile](docs/a55-samsung-kernel-profile.md)\n- [A55 preflight and syncobj probe](docs/a55-radv-preflight.md)
+- [A55 vendor-kernel hardware profile](docs/a55-samsung-kernel-profile.md)
+- [A55 preflight and syncobj probe](docs/a55-radv-preflight.md)
 - [Compatibility status](COMPATIBILITY.md)
 - [Changelog](CHANGELOG.md)
 
