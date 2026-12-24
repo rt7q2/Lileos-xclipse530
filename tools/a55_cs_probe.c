@@ -64,6 +64,7 @@ struct drm_amdgpu_info_hw_ip_local {
     uint32_t ib_start_alignment;
     uint32_t ib_size_alignment;
     uint32_t available_rings;
+    uint32_t ip_discovery_version;
 };
 
 union drm_amdgpu_gem_create_local {
