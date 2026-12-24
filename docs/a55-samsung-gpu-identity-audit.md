@@ -93,3 +93,23 @@ Additional source references:
 3. Model `MGFX1_MID_EVT0` as the exact silicon revision class derived from `chip_rev`.
 4. Use the Samsung kernel's WGP discovery and workaround paths as a checklist for an independent hardware description, not as permission to import register values into Mesa without validation.
 5. Continue to leave the compiler target unknown. The kernel's GC 10.4 register map and IP block version 10.0 do not, by themselves, prove ACO instruction-set compatibility.
+
+
+## Pinned Mesa rejection path (commit `a65089dfcee7f9d36fe1f0a72aacd8bfa4562bb8`)
+
+A line-level audit of the official pinned `src/amd/common/ac_gpu_info.c` reveals two sequential identity gates:
+
+1. Mesa initializes the ASIC to `CHIP_UNKNOWN`, then switches on the UAPI family. Its `FAMILY_VGH` case identifies a `VANGOGH` ASIC only when the reported family is the Mesa VGH family. The pinned Mesa family header defines `FAMILY_VGH=0x90` (144); the A55 reports family 147. Family 147 is not defined in this pinned Mesa header. Therefore, the A55's raw family value does not enter the VGH case, even though Samsung's kernel internally labels its ASIC implementation `CHIP_VANGOGH_LITE`.
+2. Mesa's IP-version normalization forces GFX/COMPUTE minor version 3 for `FAMILY_VGH`, `FAMILY_NV`, `FAMILY_RMB`, `FAMILY_RPL`, and `FAMILY_MDN`. The A55's family 147 matches none of those conditions. The reported IP version remains 10.0.
+3. The subsequent gfx-level classifier accepts GFX 10.3 as `GFX10_3` and GFX 10.1 as `GFX10`, but has no GFX 10.0 branch. It therefore returns `AC_QUERY_GPU_INFO_UNIMPLEMENTED_HW` for the observed 10.0 version even if the earlier family gate were bypassed.
+
+This makes the bring-up order explicit: **family recognition and IP normalization must be implemented from validated MGFX evidence before the gfx-level gate can be addressed.** Adding only a family alias would still leave GFX 10.0 rejected; forcing 10.0 to 10.3 would silently enable a compiler target without proof.
+
+The audit script `tools/audit_mesa_mgfx1_gates.py` now checks the numeric family mismatch against the pinned Mesa family header, the VGH-only correction path, the absent GFX 10.0 mapping, and the firmware-query requirements. It fails closed if the upstream source changes.
+
+Official pinned source:
+
+- [Mesa ac_gpu_info.c at the pinned commit](https://chromium.googlesource.com/external/gitlab.freedesktop.org/mesa/mesa/+/a65089dfcee7f9d36fe1f0a72aacd8bfa4562bb8/src/amd/common/ac_gpu_info.c)
+- [Mesa amdgpu_asic_addr.h at the pinned commit](https://chromium.googlesource.com/external/gitlab.freedesktop.org/mesa/mesa/+/a65089dfcee7f9d36fe1f0a72aacd8bfa4562bb8/src/amd/addrlib/src/amdgpu_asic_addr.h)
+
+These are upstream control-flow findings, not an implementation patch. No Mesa identity or ISA mapping has been changed.
