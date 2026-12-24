@@ -107,6 +107,9 @@ int main(int argc, char **argv) {
     printf("DEVICE=%s\n", path);
     printf("OPEN=PASS\n");
 
+    query_drm_cap(fd, "SYNCOBJ", DRM_CAP_SYNCOBJ_LOCAL);
+    query_drm_cap(fd, "SYNCOBJ_TIMELINE", DRM_CAP_SYNCOBJ_TIMELINE_LOCAL);
+
     for (size_t i = 0; i < sizeof(types) / sizeof(types[0]); ++i) {
         uint32_t type = types[i];
         uint32_t count = 0;
