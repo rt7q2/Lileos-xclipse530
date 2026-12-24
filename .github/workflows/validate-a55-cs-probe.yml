@@ -7,6 +7,7 @@ on:
       - mesa-independent-bootstrap
     paths:
       - tools/a55_cs_probe.c
+      - tools/a55_radv_preflight.c
       - .github/workflows/validate-a55-cs-probe.yml
 
 permissions:
@@ -24,6 +25,9 @@ jobs:
           gcc -std=c11 -O2 -Wall -Wextra -Werror \
             tools/a55_cs_probe.c -o /tmp/a55-cs-probe
           file /tmp/a55-cs-probe
+          gcc -std=c11 -O2 -Wall -Wextra -Werror \
+            tools/a55_radv_preflight.c -o /tmp/a55-radv-preflight
+          file /tmp/a55-radv-preflight
 
   compile-android-aarch64:
     runs-on: ubuntu-24.04
@@ -41,12 +45,17 @@ jobs:
           CC="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android34-clang"
           "$CC" -std=c11 -O2 -Wall -Wextra -Werror \
             tools/a55_cs_probe.c -o a55-cs-probe
+          "$CC" -std=c11 -O2 -Wall -Wextra -Werror \
+            tools/a55_radv_preflight.c -o a55-radv-preflight
+          file a55-radv-preflight
           file a55-cs-probe
           readelf -h a55-cs-probe | grep -E 'Class:|Machine:'
       - name: Publish Android arm64 probe
         uses: actions/upload-artifact@v4
         with:
           name: a55-cs-probe-android-arm64-${{ github.sha }}
-          path: a55-cs-probe
+          path: |
+            a55-cs-probe
+            a55-radv-preflight
           if-no-files-found: error
           retention-days: 7
