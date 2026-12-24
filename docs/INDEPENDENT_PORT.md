@@ -93,9 +93,9 @@ The first on-device diagnostic report supplied for this project shows:
 
 ### Engineering interpretation
 
-This is direct evidence that the stock A55 graphics stack is driven by Samsung's `sgpu` kernel module and Exynos DRM integration, not by the Linux `amdgpu` KMD expected by the normal upstream RADV winsys path. Consequently, simply compiling upstream RADV for Android cannot make it operate on this device.
+These observations establish that Samsung's `sgpu` module owns the GPU DRM device, but the module name alone does **not** establish that its userspace ABI differs from AMDGPU. The AMD-derived parameter names exposed by `sgpu` are clues, not proof. The actual DRM driver name/version and supported ioctls must be queried from the render node before deciding whether upstream RADV's existing AMDGPU winsys can be used.
 
-The empty `/dev/dri` listing is an important observation, but it is not by itself proof that every DRM UAPI is absent: the report does not enumerate all device nodes, ioctl definitions, or vendor submission interfaces. We must identify the exact userspace-to-kernel interface used by the stock Vulkan driver before deciding whether an adapter is feasible.
+The initially empty `/dev/dri` listing was later clarified: sysfs does register `card0` and `renderD128` under the SGPU device, but the corresponding device nodes were not present in the supplied `/dev/dri` listing. This is a device-node exposure/permissions/mount issue to diagnose separately; it does not mean the DRM device object is absent.
 
 ### Next required evidence
 
@@ -108,3 +108,35 @@ Collect, without changing the phone:
 5. The installed Vulkan driver identity and supported Vulkan version/extensions from a stock Vulkan query tool, if available.
 
 Do not attempt to load `amdgpu`, create fake DRM nodes, or replace the stock kernel driver as a diagnostic shortcut. First map the real SGPU ABI and determine whether a userspace bridge can be built safely.
+
+
+## Updated SM-A556E DRM findings (2026-12-24, second diagnostic)
+
+The second on-device report materially changes the initial feasibility assessment:
+
+- `/sys/class/drm/card0` and `/sys/class/drm/renderD128` resolve to `/sys/devices/platform/10e00000.sgpu/drm/`.
+- `card1` and `renderD129` resolve to the separate `exynos-drm` display device.
+- The SGPU device tree compatible is `samsung-sgpu,samsung-sgpu`; platform driver is `sgpu`.
+- SGPU firmware reports version `1.5.0`, RTL CL `0x00033959`.
+- SGPU devfreq reports 450000 kHz current, 450000–1300000 kHz range, and available levels 450000, 544000, 648000, 750000, 864000, 960000, 1025000, 1152000, 1300000 kHz.
+- `/vendor/lib64/hw/vulkan.samsung.so` is the installed vendor Vulkan HAL; Android reports `ro.hardware.vulkan=samsung`.
+- `/dev/dri` still showed no device nodes even though sysfs exposes the DRM class entries.
+- SGPU module parameters include AMDGPU-family names such as `num_kcq`, `force_gtt`, `vramlimit`, `ip_block_mask`, `vm_update_mode`, and `sched_jobs`. These names are suggestive only and do not prove ABI compatibility.
+
+### Important external corroboration (not implementation source)
+
+A separately published A55 hardware report records `/dev/dri/renderD128` with DRM version `3.42.0`, identifies the driver as speaking the AMDGPU UAPI, and reports device ID `0x73a0` and `AMDGPU_FAMILY_XCLIPSE`. It also describes a PRIME dma-buf import failure in the A55 SGPU kernel for a particular udmabuf path. This is useful corroboration and a lead for independent verification, not a source of code or patches for this project:
+
+- https://github.com/akshaynexus/OneiOS/blob/main/docs/a55.md
+
+The external report is not a substitute for querying this user's own render node. It also reports a failure specific to importing udmabuf; it does not establish that all dma-buf import paths fail.
+
+### Revised engineering conclusion
+
+Do **not** assume a new winsys is required yet. The leading hypothesis is that Samsung's SGPU is an AMD-derived kernel driver exposing an AMDGPU-compatible userspace ABI, while retaining the Samsung module/platform name. If confirmed on this exact phone, the project may be able to use Mesa's existing RADV AMDGPU winsys and focus on Xclipse 530 device identification, compiler/backend support, firmware/kernel quirks, memory import, and Android ICD integration.
+
+This hypothesis remains unverified on the user's device because the DRM version ioctl and AMDGPU query ioctls have not yet been run. The immediate blocker is now to expose/open the existing render node and query it, not to design a replacement winsys prematurely.
+
+### Next read-only probe
+
+Run a small native DRM probe (or an existing `modetest`/libdrm utility if available) against `/dev/dri/renderD128` to retrieve `DRM_IOCTL_VERSION`, then test AMDGPU version/info queries and PRIME capabilities. First diagnose why the sysfs render node has no matching `/dev/dri/renderD128` device node. Do not create a fake node, load another kernel driver, or change module parameters as a shortcut.
