@@ -114,6 +114,96 @@ static void dump_shader_stats_and_binary(VkDevice device, VkPipeline pipeline)
    }
 }
 
+static void dump_pipeline_executable_info(VkDevice device, VkPipeline pipeline)
+{
+   PFN_vkGetPipelineExecutablePropertiesKHR get_props =
+      (PFN_vkGetPipelineExecutablePropertiesKHR)vkGetDeviceProcAddr(
+         device, "vkGetPipelineExecutablePropertiesKHR");
+   PFN_vkGetPipelineExecutableStatisticsKHR get_stats =
+      (PFN_vkGetPipelineExecutableStatisticsKHR)vkGetDeviceProcAddr(
+         device, "vkGetPipelineExecutableStatisticsKHR");
+   PFN_vkGetPipelineExecutableInternalRepresentationsKHR get_ir =
+      (PFN_vkGetPipelineExecutableInternalRepresentationsKHR)vkGetDeviceProcAddr(
+         device, "vkGetPipelineExecutableInternalRepresentationsKHR");
+   if (!get_props) {
+      puts("KHR_PIPELINE_EXECUTABLE_PROC=UNAVAILABLE");
+      return;
+   }
+   VkPipelineInfoKHR pi = {
+      .sType = VK_STRUCTURE_TYPE_PIPELINE_INFO_KHR, .pipeline = pipeline,
+   };
+   uint32_t count = 0;
+   VkResult r = get_props(device, &pi, &count, NULL);
+   printf("KHR_EXECUTABLE_PROPERTIES_QUERY=%d COUNT=%u\\n", (int)r, count);
+   if (r != VK_SUCCESS || count == 0 || count > 32) return;
+   VkPipelineExecutablePropertiesKHR *p = calloc(count, sizeof(*p));
+   if (!p) return;
+   for (uint32_t i = 0; i < count; ++i)
+      p[i].sType = VK_STRUCTURE_TYPE_PIPELINE_EXECUTABLE_PROPERTIES_KHR;
+   r = get_props(device, &pi, &count, p);
+   printf("KHR_EXECUTABLE_PROPERTIES_RESULT=%d\\n", (int)r);
+   if (r != VK_SUCCESS) { free(p); return; }
+   for (uint32_t i = 0; i < count; ++i) {
+      printf("EXECUTABLE[%u]=%s STAGES=0x%x SUBGROUP=%u\\n",
+             i, p[i].name, p[i].stages, p[i].subgroupSize);
+      VkPipelineExecutableInfoKHR ei = {
+         .sType = VK_STRUCTURE_TYPE_PIPELINE_EXECUTABLE_INFO_KHR,
+         .pipeline = pipeline, .executableIndex = i,
+      };
+      if (get_stats) {
+         uint32_t n = 0;
+         VkResult sr = get_stats(device, &ei, &n, NULL);
+         printf("EXEC_STATS_QUERY=%d COUNT=%u\\n", (int)sr, n);
+         if (sr == VK_SUCCESS && n && n <= 128) {
+            VkPipelineExecutableStatisticKHR *s = calloc(n, sizeof(*s));
+            if (s) {
+               for (uint32_t j = 0; j < n; ++j)
+                  s[j].sType = VK_STRUCTURE_TYPE_PIPELINE_EXECUTABLE_STATISTIC_KHR;
+               sr = get_stats(device, &ei, &n, s);
+               if (sr == VK_SUCCESS) for (uint32_t j = 0; j < n; ++j) {
+                  printf("EXEC_STAT[%u]=%s VALUE=", j, s[j].name);
+                  switch (s[j].format) {
+                  case VK_PIPELINE_EXECUTABLE_STATISTIC_FORMAT_BOOL32_KHR:
+                     printf("%s", s[j].value.b32 ? "true" : "false"); break;
+                  case VK_PIPELINE_EXECUTABLE_STATISTIC_FORMAT_INT64_KHR:
+                     printf("%" PRId64, s[j].value.i64); break;
+                  case VK_PIPELINE_EXECUTABLE_STATISTIC_FORMAT_UINT64_KHR:
+                     printf("%" PRIu64, s[j].value.u64); break;
+                  case VK_PIPELINE_EXECUTABLE_STATISTIC_FORMAT_FLOAT64_KHR:
+                     printf("%.6f", s[j].value.f64); break;
+                  default: printf("FORMAT_%d", (int)s[j].format); break;
+                  }
+                  putchar('\\n');
+               }
+               free(s);
+            }
+         }
+      }
+      if (get_ir) {
+         uint32_t n = 0;
+         VkResult ir = get_ir(device, &ei, &n, NULL);
+         printf("EXEC_IR_QUERY=%d COUNT=%u\\n", (int)ir, n);
+         if (ir == VK_SUCCESS && n && n <= 32) {
+            VkPipelineExecutableInternalRepresentationKHR *v =
+               calloc(n, sizeof(*v));
+            if (v) {
+               for (uint32_t j = 0; j < n; ++j)
+                  v[j].sType =
+                     VK_STRUCTURE_TYPE_PIPELINE_EXECUTABLE_INTERNAL_REPRESENTATION_KHR;
+               ir = get_ir(device, &ei, &n, v);
+               printf("EXEC_IR_RESULT=%d\\n", (int)ir);
+               if (ir == VK_SUCCESS) for (uint32_t j = 0; j < n; ++j)
+                  printf("EXEC_IR[%u]=%s TEXT=%u SIZE=%zu DESC=%s\\n",
+                         j, v[j].name, v[j].isText ? 1u : 0u,
+                         v[j].dataSize, v[j].description);
+               free(v);
+            }
+         }
+      }
+   }
+   free(p);
+}
+
 static const uint32_t compute_spv[] = {
    0x07230203, 0x00010300, 0, 14, 0,
    0x00020011, 1,                         /* OpCapability Shader */
@@ -243,20 +333,50 @@ int main(void)
                                                  &device_extension_count,
                                                  device_extensions));
    int has_amd_shader_info = 0;
-   for (uint32_t i = 0; i < device_extension_count; ++i)
+   int has_pipeline_executable = 0;
+   for (uint32_t i = 0; i < device_extension_count; ++i) {
       if (strcmp(device_extensions[i].extensionName,
                  VK_AMD_SHADER_INFO_EXTENSION_NAME) == 0)
          has_amd_shader_info = 1;
+      if (strcmp(device_extensions[i].extensionName,
+                 VK_KHR_PIPELINE_EXECUTABLE_PROPERTIES_EXTENSION_NAME) == 0)
+         has_pipeline_executable = 1;
+   }
    free(device_extensions);
-   printf("EXT_AMD_SHADER_INFO=%s\n", has_amd_shader_info ? "YES" : "NO");
+   printf("EXT_AMD_SHADER_INFO=%s\\n", has_amd_shader_info ? "YES" : "NO");
+   printf("EXT_KHR_PIPELINE_EXECUTABLE_PROPERTIES=%s\\n",
+          has_pipeline_executable ? "YES" : "NO");
 
-   const char *enabled_extensions[] = { VK_AMD_SHADER_INFO_EXTENSION_NAME };
+   VkPhysicalDevicePipelineExecutablePropertiesFeaturesKHR exec_features = {
+      .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PIPELINE_EXECUTABLE_PROPERTIES_FEATURES_KHR,
+   };
+   VkPhysicalDeviceFeatures2 features2 = {
+      .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2,
+      .pNext = &exec_features,
+   };
+   if (has_pipeline_executable) {
+      vkGetPhysicalDeviceFeatures2(physical, &features2);
+      printf("PIPELINE_EXECUTABLE_INFO_FEATURE=%s\\n",
+             exec_features.pipelineExecutableInfo ? "YES" : "NO");
+   }
+   has_pipeline_executable = has_pipeline_executable &&
+                             exec_features.pipelineExecutableInfo;
+   const char *enabled_extensions[2];
+   uint32_t enabled_extension_count = 0;
+   if (has_amd_shader_info)
+      enabled_extensions[enabled_extension_count++] = VK_AMD_SHADER_INFO_EXTENSION_NAME;
+   if (has_pipeline_executable) {
+      enabled_extensions[enabled_extension_count++] =
+         VK_KHR_PIPELINE_EXECUTABLE_PROPERTIES_EXTENSION_NAME;
+      exec_features.pipelineExecutableInfo = VK_TRUE;
+   }
    VkDeviceCreateInfo device_info = {
       .sType = VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO,
+      .pNext = has_pipeline_executable ? &exec_features : NULL,
       .queueCreateInfoCount = 1,
       .pQueueCreateInfos = &queue_info,
-      .enabledExtensionCount = has_amd_shader_info ? 1u : 0u,
-      .ppEnabledExtensionNames = has_amd_shader_info ? enabled_extensions : NULL,
+      .enabledExtensionCount = enabled_extension_count,
+      .ppEnabledExtensionNames = enabled_extension_count ? enabled_extensions : NULL,
    };
    VK_CHECK(vkCreateDevice(physical, &device_info, NULL, &device));
    vkGetDeviceQueue(device, queue_family, 0, &queue);
@@ -373,6 +493,10 @@ int main(void)
       dump_shader_disassembly(device, pipeline);
       dump_shader_stats_and_binary(device, pipeline);
    }
+   if (has_pipeline_executable)
+      dump_pipeline_executable_info(device, pipeline);
+   else
+      puts("KHR_PIPELINE_EXECUTABLE_PROPERTIES=UNAVAILABLE");
 
    VkCommandPoolCreateInfo command_pool_info = {
       .sType = VK_STRUCTURE_TYPE_COMMAND_POOL_CREATE_INFO,
