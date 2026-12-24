@@ -61,3 +61,7 @@ Do not run this probe on another GPU or a different driver. It is specific to th
 ## Kernel timeout cross-check
 
 The matching SGPU source's `amdgpu_gem_timeout()` treats the WAIT_CS timeout as an absolute monotonic nanosecond deadline and subtracts `ktime_get()`. Its `sgpu_no_timeout` module parameter is initialized to 0 and exposed read-only, so the probe's 10-second absolute deadline is honored by the source default. The probe uses `CLOCK_MONOTONIC`, matching the kernel clock basis.
+
+## Exact-target safety gate
+
+Before allocating a BO, the probe queries `AMDGPU_INFO_DEV_INFO` and both GFX/COMPUTE IP info records. It aborts without submitting if the device does not match family 147, device ID `0x73a0`, chip revision `0x01300100`, external revision 10, one GFX and one COMPUTE IP instance, IP version 10.0, 32-byte IB alignments, and the audited masks GFX `0x0f` / COMPUTE `0x07`. This makes the binary self-reject on another GPU or a changed kernel queue profile.
