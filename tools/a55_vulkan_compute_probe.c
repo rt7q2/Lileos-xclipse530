@@ -253,6 +253,28 @@ int main(void)
    uint32_t physical_count = 0, queue_count = 0;
    VkPhysicalDevice *physical_devices = NULL;
    VkPhysicalDevice physical = VK_NULL_HANDLE;
+   VkPhysicalDeviceSubgroupProperties subgroup_properties = {
+      .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_SUBGROUP_PROPERTIES,
+   };
+   VkPhysicalDeviceSubgroupSizeControlProperties subgroup_size_properties = {
+      .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_SUBGROUP_SIZE_CONTROL_PROPERTIES,
+   };
+   subgroup_properties.pNext = &subgroup_size_properties;
+   VkPhysicalDeviceProperties2 properties2 = {
+      .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PROPERTIES_2,
+      .pNext = &subgroup_properties,
+   };
+   vkGetPhysicalDeviceProperties2(physical, &properties2);
+   printf("SUBGROUP_SIZE=%u SUPPORTED_STAGES=0x%x SUPPORTED_OPS=0x%x\\n",
+          subgroup_properties.subgroupSize,
+          subgroup_properties.supportedStages,
+          subgroup_properties.supportedOperations);
+   printf("SUBGROUP_SIZE_CONTROL_MIN=%u MAX=%u REQUIRED_STAGES=0x%x\\n",
+          subgroup_size_properties.minSubgroupSize,
+          subgroup_size_properties.maxSubgroupSize,
+          subgroup_size_properties.requiredSubgroupSizeStages);
+   printf("LIMIT_MAX_COMPUTE_WORKGROUP_INVOCATIONS=%u\\n",
+          properties2.properties.limits.maxComputeWorkGroupInvocations);
    VkPhysicalDeviceProperties properties;
    VkPhysicalDeviceMemoryProperties memory_properties;
    uint32_t queue_family = UINT32_MAX, memory_type = UINT32_MAX;
