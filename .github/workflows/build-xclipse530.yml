@@ -54,7 +54,7 @@ jobs:
             --buildtype=release \
             -Dgallium-drivers=[] \
             -Dvulkan-drivers=amd \
-            -Dplatforms=x11,wayland \
+            -Dplatforms=surfaceless \
             -Dglx=disabled \
             -Degl=disabled \
             -Dgbm=disabled \
