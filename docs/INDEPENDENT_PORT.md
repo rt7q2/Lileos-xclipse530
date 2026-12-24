@@ -296,3 +296,50 @@ Next source-audit items after the IP probe:
 2. Verify the A55 implements the required syncobj wait path.
 3. Compare GFX/COMPUTE/DMA IP versions and ring masks with that Mesa revision's discovery and winsys expectations.
 4. Only then implement Xclipse family identification and hardware capability mapping. Never alias family 147 to a desktop ASIC without hardware evidence.
+
+
+## Confirmed A55 hardware-IP inventory (2026-12-24)
+
+The user ran the read-only `tools/a55_drm_ip_probe.c` on `/dev/dri/renderD128` as root. Results:
+
+```text
+GFX_COUNT=PASS value=1
+GFX_INFO=PASS
+GFX_VERSION=10.0
+GFX_CAPS=0x0000000000000000
+GFX_IB_START_ALIGNMENT=32
+GFX_IB_SIZE_ALIGNMENT=32
+GFX_AVAILABLE_RINGS=0x0000000f
+COMPUTE_COUNT=PASS value=1
+COMPUTE_INFO=PASS
+COMPUTE_VERSION=10.0
+COMPUTE_CAPS=0x0000000000000000
+COMPUTE_IB_START_ALIGNMENT=32
+COMPUTE_IB_SIZE_ALIGNMENT=32
+COMPUTE_AVAILABLE_RINGS=0x00000007
+DMA_COUNT=PASS value=0
+PROBE_MODE=READ_ONLY
+```
+
+Interpretation:
+- SGPU exposes one GFX IP instance and one COMPUTE IP instance through the AMDGPU query ABI.
+- Both report IP version 10.0. This is the kernel-reported IP version field; do not equate it automatically with a complete Navi10 ASIC identity or infer shader ISA/register compatibility from it.
+- GFX ring mask `0x0f` and COMPUTE ring mask `0x07` advertise nonzero ring bitmasks. They do not prove that any ring can safely accept command submissions.
+- Both IP capability flag fields are zero. Preserve this as reported; do not synthesize feature bits.
+- DMA count is zero in this query. This means no DMA IP instance was reported by this interface/query; it does not prove the physical GPU has no copy engine or that all copy paths are absent.
+- IB start and size alignments are 32 bytes for both reported IPs.
+
+### Immediate next gate: synchronization capability
+
+The pinned older official Mesa source that accepts DRM 3.42 explicitly requires a non-null syncobj wait provider after the version check. The DRM UAPI exposes read-only `DRM_CAP_SYNCOBJ` (`0x13`) and `DRM_CAP_SYNCOBJ_TIMELINE` (`0x14`) via `DRM_IOCTL_GET_CAP`. The existing IP probe has been extended to query both capabilities without creating sync objects or submitting work.
+
+Re-run the same command below; the updated output will include `SYNCOBJ` and `SYNCOBJ_TIMELINE` before the IP inventory:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/rt7q2/Lileos-xclipse530/mesa-independent-bootstrap/tools/a55_drm_ip_probe.c | clang -x c - -O2 -Wall -Wextra -o "$TMPDIR/a55-drm-ip-probe" && su -c "$TMPDIR/a55-drm-ip-probe"
+```
+
+A positive `DRM_CAP_SYNCOBJ` result is necessary evidence but not by itself proof that Mesa's selected sync provider exposes a usable wait implementation. A negative result would block the old RADV initialization path unless an independently verified compatible synchronization route exists. Timeline support is recorded separately and must not be conflated with basic syncobj support.
+
+UAPI reference: Linux DRM defines the syncobj and timeline capability IDs as `0x13` and `0x14` respectively: https://kernel.googlesource.com/pub/scm/linux/kernel/git/torvalds/linux/+/master/include/uapi/drm/drm.h
+Mesa's DRM 3.42 source gate and required syncobj wait provider: https://chromium.googlesource.com/external/gitlab.freedesktop.org/mesa/mesa/+/a65089dfcee7f9d36fe1f0a72aacd8bfa4562bb8/src/amd/common/ac_gpu_info.c
