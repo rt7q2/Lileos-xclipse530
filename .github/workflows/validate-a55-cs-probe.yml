@@ -10,6 +10,7 @@ on:
       - tools/a55_radv_preflight.c
       - tools/a55_vulkan_profile.c
       - tools/a55_vulkan_compute_probe.c
+      - tools/extract_a55_compute_spirv.py
       - src/mgfx1_profile.c
       - src/mgfx1_profile.h
       - tests/test_mgfx1_profile.c
@@ -25,6 +26,12 @@ jobs:
     steps:
       - name: Checkout project
         uses: actions/checkout@v4
+      - name: Validate embedded compute shader
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y spirv-tools
+          python3 tools/extract_a55_compute_spirv.py tools/a55_vulkan_compute_probe.c /tmp/a55-compute.spv
+          spirv-val --target-env vulkan1.1 /tmp/a55-compute.spv
       - name: Compile bounded A55 CS probe
         run: |
           gcc -std=c11 -O2 -Wall -Wextra -Werror \
