@@ -19,6 +19,13 @@ family_values = {
     )
 }
 checks = {
+    "pinned baseline DRM floor is exactly 42": (
+        "if (info->drm_minor < 42)" in gpu
+        and "only compatible with 3.42.0" in gpu
+    ),
+    "pinned baseline requires syncobj wait provider": (
+        "ac_drm_device_get_sync_provider(dev)->wait == NULL" in gpu
+    ),
     "unknown ASIC hard rejection": (
         'if (info->family == CHIP_UNKNOWN)' in gpu
         and 'AC_QUERY_GPU_INFO_UNIMPLEMENTED_HW' in gpu
@@ -37,6 +44,11 @@ checks = {
         'ver_major == 10 && info->ip[AMD_IP_GFX].ver_minor == 1' in gpu
         and 'ver_major == 10 && info->ip[AMD_IP_GFX].ver_minor == 0' not in gpu
     ),
+    "memory sizing uses reported GTT and VRAM heaps": (
+        "meminfo.gtt.total_heap_size" in gpu
+        and "meminfo.vram.total_heap_size" in gpu
+        and "info->has_dedicated_vram = !(device_info.ids_flags & AMDGPU_IDS_FLAGS_FUSION)" in gpu
+    ),
     "AMDGPU firmware query path present": (
         'AMDGPU_INFO_FW_GFX_MEC' in gpu
         and 'AMDGPU_INFO_FW_GFX_PFP' in gpu
@@ -46,6 +58,8 @@ for name, passed in checks.items():
     print(f"{name}: {'FOUND' if passed else 'NOT_FOUND'}")
 if not all(checks.values()):
     raise SystemExit("MESA_AUDIT=SOURCE_CHANGED_REVIEW_REQUIRED")
+print("MESA_DRM_MINIMUM=3.42")
+print("MESA_SYNCOBJ_WAIT_REQUIRED=1")
 print("MESA_FAMILY_VGH=144")
 print("OBSERVED_SGPU_FAMILY=147")
 print("MESA_AUDIT=PINNED_REJECTION_GATES_CONFIRMED")
