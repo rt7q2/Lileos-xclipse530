@@ -97,24 +97,20 @@ Samsung `gfx_v10_0_early_init()` initializes the configured array capacities to 
 This is a stronger and more precise interpretation than treating `available_rings` as a direct physical queue bitmap. It is also why the next probe collects only relevant kernel log messages and DRM sysfs identity; it does not attempt to guess or submit to a physical queue.
 
 
-## Meaning of `sched.ready`: a kernel ring self-test has passed
+## Meaning of scheduler-ready state
 
-The audited kernel's `amdgpu_ring_test_helper()` calls `amdgpu_ring_test_ring()` and sets:
+The `sched.ready` flag is initially set by the ring self-test and can later be cleared by the separate IB self-test. See the correction below for the exact distinction.
 
-```c
-ring->sched.ready = !r;
-```
 
-The Vangogh Lite `gfx_v10_0_ring_test_ring()` implementation emits a `PACKET3_WRITE_DATA` packet to write a scratch register, then polls that register for the expected value. On timeout it returns `-ETIMEDOUT`; the ring is not marked ready.
+## Correction: why COMPUTE reports three scheduler-ready rings
 
-This changes the strength of the phone's IP-info result:
+The `available_rings` count is the number of ring array entries whose `sched.ready` flag is true; it is not a direct physical queue bitmap and it is not a count of successful userspace submissions.
 
-- GFX `available_rings=0x0f` means four GFX ring array entries passed the kernel's ring self-test and were marked scheduler-ready.
-- COMPUTE `available_rings=0x07` means three COMPUTE ring array entries passed that ring self-test and were marked scheduler-ready.
-- This is real kernel-side command-processor activity, not merely advertised static topology. It is evidence that the SGPU kernel can execute its small ring-test packet on those ready ring instances.
-- The count-derived mask still does not preserve the identity of a missing ring if the ready entries were non-contiguous.
-- The ring self-test is **not** the same as a userspace `DRM_IOCTL_AMDGPU_CS` submission, a userspace IB execution, a RADV command buffer, or a Vulkan shader dispatch.
+The Samsung Vangogh Lite source provides two distinct stages:
 
-The separate `gfx_v10_0_ring_test_ib()` function constructs an IB containing `PACKET3_WRITE_DATA`, submits it through the kernel's `amdgpu_ib_schedule()`, waits on a DMA fence, and checks a writeback value. The fact that `available_rings` counts `sched.ready` does not, by itself, establish that this IB test passed on every ring. The kernel's boot log is the next evidence source for ring-test and IB-test outcomes.
+1. `gfx_v10_0_cp_resume()` calls `amdgpu_ring_test_helper()` for each configured GFX and COMPUTE ring. This ring test writes a scratch register through the ring and polls for the expected value. A failure returns an error from CP resume.
+2. `amdgpu_ib_ring_tests()` later tests IB execution on each scheduler-ready ring. If an IB test fails, it explicitly sets `ring->sched.ready = false`, logs `IB test failed on <ring>`, and disables that ring for scheduler use. A failed non-primary ring does not necessarily disable the whole GPU.
 
-**Updated assessment:** kernel-side ring execution is partially demonstrated by the ready-ring counts. User-originated CS submission and completion remain untested.
+The source configures four compute rings and the queue-acquire policy selects up to four compute queues for this Vangogh Lite topology. The phone's `COMPUTE_AVAILABLE_RINGS=0x07` therefore indicates three scheduler-ready compute ring entries at query time. A plausible explanation is that one ring was disabled by the later IB self-test, but this is **not proven** by the current logs. The count-based mask does not identify the failed ring slot.
+
+The previous statement that the count itself proves all three rings passed the kernel's initial ring test was too strong. The accurate claim is that three entries remained scheduler-ready after the driver's readiness/self-test handling. The kernel log should be checked specifically for `IB test failed`, `ring .* test failed`, and queue initialization errors. Absence of such messages in a filtered/truncated log is not proof that no failure occurred.
