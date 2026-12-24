@@ -21,6 +21,7 @@ The user ran the read-only `a55-vulkan-profile` probe on the target SM-A556E. Th
 - Vulkan API `1.3.304`; Samsung proprietary driver `25.3.21`, git hash `df95828232`; driver ID `21`; conformance `1.4.1.1`.
 - AMD shader-core properties: 1 shader engine, 1 shader array/engine, 2 CUs/array, 2 SIMDs/CU, 16 resident wavefronts/SIMD.
 - Wavefront size `64`; 2048 SGPRs/SIMD; 1024 VGPRs/SIMD; SGPR allocation granularity 128 and VGPR granularity 16.
+- The extension also returned `MIN_SGPR_ALLOCATION=128` and `MAX_SGPR_ALLOCATION=104`, an internally inconsistent pair. Treat these allocation-limit fields as untrusted driver-reported data; do not feed them into ACO configuration until independently verified.
 - Subgroup size `64`, with subgroup-size-control range 32–64. Required subgroup-size stages: `0x20`.
 - Two queue families: family 0 has 4 queues and flags `0x1f`; family 1 has 2 queues and flags `0x1e`.
 - The probe only queried Vulkan properties. It did not create a logical device, compile or execute a shader, or test RADV.
