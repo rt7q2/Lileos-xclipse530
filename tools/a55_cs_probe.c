@@ -518,6 +518,34 @@ static int cleanup_va(int fd, uint32_t handle)
     return 0;
 }
 
+struct drm_version_local {
+    int version_major, version_minor, version_patchlevel;
+    size_t name_len, date_len, desc_len;
+    char *name, *date, *desc;
+};
+
+static void report_drm_driver(int fd)
+{
+    char name[128] = {0}, date[64] = {0}, desc[256] = {0};
+    struct drm_version_local version;
+    memset(&version, 0, sizeof(version));
+    version.name_len = sizeof(name) - 1;
+    version.date_len = sizeof(date) - 1;
+    version.desc_len = sizeof(desc) - 1;
+    version.name = name;
+    version.date = date;
+    version.desc = desc;
+    if (ioctl(fd, _IOWR('d', 0x00, struct drm_version_local), &version) < 0) {
+        printf("DRM_VERSION_QUERY=FAIL errno=%d (%s)\\n", errno, strerror(errno));
+        return;
+    }
+    printf("DRM_DRIVER=%s\\nDRM_VERSION=%d.%d.%d\\n",
+           name, version.version_major, version.version_minor,
+           version.version_patchlevel);
+    printf("RADV_AMDGPU_DRIVER_GATE=%s\\n",
+           strcmp(name, "amdgpu") == 0 ? "PASS" : "BLOCKED");
+}
+
 int main(int argc, char **argv)
 {
     setvbuf(stdout, NULL, _IONBF, 0);
@@ -528,7 +556,7 @@ int main(int argc, char **argv)
         return 2;
     }
     printf("DEVICE=%s\nOPEN=PASS\n", path);
-
+    report_drm_driver(fd);\n
     if (verify_target_device(fd) < 0) {
         close(fd);
         puts("GPU_SUBMISSION=NOT_ATTEMPTED");
