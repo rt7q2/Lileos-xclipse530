@@ -130,12 +130,12 @@ int main(int argc, char **argv)
     printf("CHIP_REV=%u\nEXTERNAL_REV=%u\nPCI_REV=%u\n",
            dev.chip_rev, dev.external_rev, dev.pci_rev);
     printf("FAMILY_ID=%u\n", dev.family);
-    printf("IDS_FLAGS=0x%016" PRIx64 "\\n", dev.ids_flags);
-    printf("IS_FUSION=%u\\nIS_PREEMPTION=%u\\nIS_TMZ=%u\\n",
+    printf("IDS_FLAGS=0x%016" PRIx64 "\n", dev.ids_flags);
+    printf("IS_FUSION=%u\nIS_PREEMPTION=%u\nIS_TMZ=%u\n",
            !!(dev.ids_flags & UINT64_C(0x01)),
            !!(dev.ids_flags & UINT64_C(0x02)),
            !!(dev.ids_flags & UINT64_C(0x04)));
-    printf("NUM_HW_GFX_CONTEXTS=%u\\nVCE_HARVEST_CONFIG=0x%08x\\n",
+    printf("NUM_HW_GFX_CONTEXTS=%u\nVCE_HARVEST_CONFIG=0x%08x\n",
            dev.num_hw_gfx_contexts, dev.vce_harvest_config);
 
     /*
