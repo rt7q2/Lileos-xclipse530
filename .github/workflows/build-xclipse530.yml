@@ -1,69 +1,49 @@
-name: build-xclipse530
+name: mesa-upstream-audit
 
 on:
   workflow_dispatch:
-    inputs:
-      ref:
-        description: upstream release tag
-        required: true
-        default: v1.9.5
+
+permissions:
+  contents: read
 
 jobs:
-  build:
+  audit:
     runs-on: ubuntu-24.04
-
     steps:
-      - uses: actions/checkout@v4
-        with:
-          repository: JimVulkan/radv-xclipse
-          ref: ${{ inputs.ref }}
-          fetch-depth: 0
+      - name: Checkout project metadata
+        uses: actions/checkout@v4
 
-      - uses: nttld/setup-ndk@v1
-        id: ndk
-        with:
-          ndk-version: r29
-
-      - name: Tools
+      - name: Fetch official Mesa source
         run: |
-          sudo apt-get update
-          sudo apt-get install -y glslang-tools ninja-build
-          pip install --break-system-packages meson mako packaging
+          git clone --depth=1 https://gitlab.freedesktop.org/mesa/mesa.git mesa-upstream
+          test -f mesa-upstream/src/amd/vulkan/radv_device.c
+          test -d mesa-upstream/src/amd/common
+          echo "MESA_COMMIT=$(git -C mesa-upstream rev-parse HEAD)" >> "$GITHUB_ENV"
 
-      - name: Patches
+      - name: Verify upstream provenance and RADV baseline
         run: |
-          # CPU tuning
-          sed -i "s/FLAGS=\"'-march=armv8.2-a'\"/FLAGS=\"'-march=armv8.2-a', '-mtune=cortex-a78'\"/" build.sh
-          grep -Fq "cortex-a78" build.sh
+          echo "Official Mesa commit: $MESA_COMMIT"
+          git -C mesa-upstream remote get-url origin
+          git -C mesa-upstream log -1 --format='%H %cs %s'
+          echo "RADV source and AMD common code are present."
 
-          # Optimization level
-          sed -i 's/-Dbuildtype=debugoptimized -Db_ndebug=true/-Dbuildtype=debugoptimized -Doptimization=3 -Db_ndebug=true/' build.sh
-          grep -Fq -- '-Doptimization=3' build.sh
-
-          # Scratch allocation adjustment
-          sed -i 's/bytes_per_wave |= info->scratch_wavesize_granularity;/bytes_per_wave = align(bytes_per_wave, info->scratch_wavesize_granularity) | info->scratch_wavesize_granularity;/' src/amd/common/ac_shader_util.c
-          grep -q 'align(bytes_per_wave, info->scratch_wavesize_granularity)' src/amd/common/ac_shader_util.c
-
-          # VRS patch
-          echo ZGlmZiAtLWdpdCBhL3NyYy9hbWQvdnVsa2FuL3JhZHZfY21kX2J1ZmZlci5jIGIvc3JjL2FtZC92dWxrYW4vcmFkdl9jbWRfYnVmZmVyLmMKaW5kZXggNDE0ZGRlMy4uMTIzYWY3ZiAxMDA2NDQKLS0tIGEvc3JjL2FtZC92dWxrYW4vcmFkdl9jbWRfYnVmZmVyLmMKKysrIGIvc3JjL2FtZC92dWxrYW4vcmFkdl9jbWRfYnVmZmVyLmMKQEAgLTgyNzksNyArODI3OSw3IEBAIHJhZHZfeGNsaXBzZV96cHBfa2luZHMoY29uc3Qgc3RydWN0IHJhZHZfcGh5c2ljYWxfZGV2aWNlICpwZGV2KQogICAgcmV0dXJuIHY7CiB9CiAKLS8qIFhjbGlwc2U6IGZvcmNlZCBWUlMgaXMgb2ZmIGJ5IGRlZmF1bHQ7IFJBRFZfWENMSVBTRV9WUlM9MngxfDJ4MnxvZmYgLyBkZWJ1Zy5yYWR2X3hjbGlwc2VfdnJzIG1ha2VzCisvKiBYY2xpcHNlOiBmb3JjZWQgVlJTIGlzIG9mZiBieSBkZWZhdWx0IGV4Y2VwdCBvbiB0aGUgNTMwIGluIHRoaXMgYnVpbGQ7IFJBRFZfWENMSVBTRV9WUlM9MngxfDJ4MnxvZmYgLyBkZWJ1Zy5yYWR2X3hjbGlwc2VfdnJzIG1ha2VzCiAgKiBkZXB0aC10ZXN0ZWQgM0QgZHJhd3Mgc2hhZGUgYXQgdGhhdCByYXRlLiBBbiBleHBlbnNpdmUgZGVwdGgtdGVzdGVkIHNoYWRlciB0YWtlcyAyOCUgKDk2MCkgdG8gNjYlCiAgKiAoNTUwKSBsZXNzIHRpbWUgYXQgMngyLCBhbmQgY2hlYXAgcGFzc2VzIHN0YXkgd2l0aGluIGEgZmV3IHBlcmNlbnQuIDF4MiBpcyByZWZ1c2VkOiBpdCBsb3NlcyB0aGUgWlBQIHdpbgogICogb24gYSBHLWJ1ZmZlciAoMC40NSB0byAwLjc2IG1zIG9uIHRoZSA1MzApLiBSQURWX0ZPUkNFX1ZSUyBkb2VzIG5vdGhpbmcgb24gdGhlIDUzMCwgc28gdGhpcyBwcm9ncmFtcwpAQCAtODI5Nyw2ICs4Mjk3LDkgQEAgcmFkdl94Y2xpcHNlX3Zyc19yYXRlKGNvbnN0IHN0cnVjdCByYWR2X3BoeXNpY2FsX2RldmljZSAqcGRldikKICNlbmRpZgogICAgICAgY29uc3QgdW5zaWduZWQgbW9kZWwgPSBwZGV2LT5pbmZvLnhjbGlwc2VfbW9kZWw7CiAgICAgICB2ID0gMDsKKyAgICAgIC8qIFBlcmZvcm1hbmNlIGJ1aWxkOiAyeDIgYnkgZGVmYXVsdCBvbiB0aGUgNTMwOyAib2ZmIiByZXN0b3JlcyBmdWxsIHJhdGUuICovCisgICAgICBpZiAobW9kZWwgPT0gQUNfWENMSVBTRV81MzAgJiYgIShlICYmIGVbMF0pKQorICAgICAgICAgZSA9ICIyeDIiOwogICAgICAgaWYgKG1vZGVsICE9IEFDX1hDTElQU0VfTk9ORSAmJiBlICYmIGVbMF0pCiAgICAgICAgICB2ID0gZVswXSA9PSAnMicgJiYgZVsxXSA9PSAneCcgPyAoZVsyXSA9PSAnMicgPyAzIDogZVsyXSA9PSAnMScgPyAxIDogMCkgOiAwOwogICAgfQo= | base64 -d > /tmp/2.patch
-
-          git apply --check /tmp/2.patch
-
-      - name: Build full-resolution driver
+      - name: Report Xclipse support status
+        shell: bash
         run: |
-          sed -i "s/'RADV Xclipse (/'Lileos Xclipse530 (/" android/package.py
-          ./build.sh "${{ steps.ndk.outputs.ndk-path }}"
-          mkdir out
-          mv dist/*.zip out/radv-xclipse530-perf.zip
+          if git -C mesa-upstream grep -niE 'xclipse|exynos[[:space:]_-]*1480|titan' -- src/amd; then
+            echo "Found Xclipse-related references in official Mesa; each match requires manual review."
+          else
+            echo "::warning::No explicit Xclipse 530 / Exynos 1480 implementation was found in the audited upstream paths."
+            echo "This audit does not prove that the hardware is supported."
+          fi
 
-      - name: Build VRS 2x2 driver
+      - name: Publish audit summary
         run: |
-          git apply /tmp/2.patch
-          sed -i "s/'Lileos Xclipse530 (/'Lileos Xclipse530 VRS2x2 (/" android/package.py
-          ./build.sh "${{ steps.ndk.outputs.ndk-path }}"
-          mv dist/*.zip out/radv-xclipse530-perf-vrs.zip
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: xclipse530-drivers
-          path: out/*.zip
+          {
+            echo "## Mesa upstream audit"
+            echo
+            echo "- Source: https://gitlab.freedesktop.org/mesa/mesa"
+            echo "- Commit: $MESA_COMMIT"
+            echo "- Scope: upstream RADV source presence and Xclipse-reference scan"
+            echo "- Output: no driver binary; this workflow is an audit only."
+          } >> "$GITHUB_STEP_SUMMARY"
