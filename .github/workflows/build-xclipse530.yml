@@ -89,6 +89,103 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+  build-radv-android-aarch64:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - name: Checkout project
+        uses: actions/checkout@v4
+
+      - name: Install Android NDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: 'ndk;29.0.14206865'
+
+      - name: Install Mesa build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            build-essential bison flex git meson ninja-build pkg-config python3-mako \
+            python3-yaml python3-packaging python3-setuptools python3-pip \
+            libelf-dev libexpat1-dev zlib1g-dev glslang-tools
+
+      - name: Install required Meson version
+        run: |
+          python3 -m pip install --break-system-packages 'meson>=1.4.0'
+          meson --version
+
+      - name: Fetch pinned official Mesa baseline
+        run: |
+          git clone --filter=blob:none --no-checkout --depth=1 https://gitlab.freedesktop.org/mesa/mesa.git mesa-upstream
+          git -C mesa-upstream fetch --depth=1 origin a65089dfcee7f9d36fe1f0a72aacd8bfa4562bb8
+          git -C mesa-upstream checkout --detach FETCH_HEAD
+          test "$(git -C mesa-upstream rev-parse HEAD)" = "a65089dfcee7f9d36fe1f0a72aacd8bfa4562bb8"
+
+      - name: Configure Android arm64 cross file
+        run: |
+          NDK="$ANDROID_HOME/ndk/29.0.14206865"
+          test -x "$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android34-clang"
+          cat > android-aarch64.ini <<EOF
+          [binaries]
+          c = '$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android34-clang'
+          cpp = '$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android34-clang++'
+          ar = '$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-ar'
+          strip = '$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-strip'
+          pkgconfig = ['env', 'PKG_CONFIG_LIBDIR=', '/usr/bin/pkg-config']
+
+          [host_machine]
+          system = 'android'
+          cpu_family = 'aarch64'
+          cpu = 'armv8'
+          endian = 'little'
+
+          [properties]
+          needs_exe_wrapper = true
+          EOF
+          cat android-aarch64.ini
+
+      - name: Configure upstream Android RADV
+        working-directory: mesa-upstream
+        run: |
+          meson setup build-android-aarch64 \
+            --cross-file ../android-aarch64.ini \
+            --buildtype=release \
+            -Dplatforms=android \
+            -Dplatform-sdk-version=34 \
+            -Dandroid-stub=true \
+            -Dandroid-libbacktrace=disabled \
+            -Dallow-fallback-for=libdrm \
+            -Dgallium-drivers=[] \
+            -Dvulkan-drivers=amd \
+            -Degl=disabled \
+            -Dgbm=disabled \
+            -Dllvm=disabled \
+            -Dshared-llvm=disabled \
+            -Dopengl=false \
+            -Dgles1=disabled \
+            -Dgles2=disabled \
+            -Dbuild-tests=false
+
+      - name: Compile Android arm64 RADV
+        working-directory: mesa-upstream
+        run: |
+          ninja -C build-android-aarch64
+          RADV_SO="$(find build-android-aarch64 -type f -name 'libvulkan_radeon.so' -print -quit)"
+          test -n "$RADV_SO"
+          file "$RADV_SO"
+          readelf -h "$RADV_SO" | grep -E 'Class:|Machine:'
+          readelf -d "$RADV_SO" | grep SONAME || true
+          sha256sum "$RADV_SO"
+          echo "RADV_SO=$RADV_SO" >> "$GITHUB_ENV"
+
+      - name: Publish Android cross-build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: radv-upstream-android-arm64-${{ github.sha }}
+          path: mesa-upstream/${{ env.RADV_SO }}
+          if-no-files-found: error
+          retention-days: 7
+
       - name: Build summary
         run: |
           {
