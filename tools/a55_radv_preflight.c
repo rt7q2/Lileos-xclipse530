@@ -130,6 +130,26 @@ int main(int argc, char **argv)
     printf("CHIP_REV=%u\nEXTERNAL_REV=%u\nPCI_REV=%u\n",
            dev.chip_rev, dev.external_rev, dev.pci_rev);
     printf("FAMILY_ID=%u\n", dev.family);
+
+    /*
+     * Samsung's SGPU UAPI keeps the vendor model in GRBM_CHIP_REVISION:
+     * [31:24] generation, [23:16] model, [15:8] EVT, [7:0] minor.
+     * 0x01300100 + device 0x73a0 identifies the Exynos 1480 MGFX1_MID
+     * (Xclipse 530) configuration; do not identify it from device_id alone.
+     */
+    const uint32_t mgfx_gen = (dev.chip_rev >> 24) & 0xff;
+    const uint32_t mgfx_model = (dev.chip_rev >> 16) & 0xff;
+    const uint32_t mgfx_evt = (dev.chip_rev >> 8) & 0xff;
+    const uint32_t mgfx_minor = dev.chip_rev & 0xff;
+    printf("MGFX_GEN=%u\\nMGFX_MODEL=0x%02x\\nMGFX_EVT=%u\\nMGFX_MINOR=%u\\n",
+           mgfx_gen, mgfx_model, mgfx_evt, mgfx_minor);
+    if (dev.device_id == 0x73a0 && dev.family == 147 &&
+        mgfx_gen == 1 && mgfx_model == 0x30 && mgfx_evt >= 1) {
+        printf("MGFX_VARIANT=MGFX1_MID_EVT%u\\nXCLIPSE_MODEL=530\\nXCLIPSE_CODENAME=TITAN\\n",
+               mgfx_evt - 1);
+    } else {
+        puts("XCLIPSE_MODEL=UNCLASSIFIED");
+    }
     printf("SHADER_ENGINES=%u\nSHADER_ARRAYS_PER_ENGINE=%u\n",
            dev.num_shader_engines, dev.num_shader_arrays_per_engine);
     printf("ACTIVE_CU_COUNT=%u\nCU_PER_SHADER_ARRAY=%u\n",
