@@ -61,7 +61,7 @@ For this project, the safe conclusion is:
 
 Read-only discovery is now good enough to move beyond basic probing, but it does not prove a working RADV device.
 
-1. **Register map:** the Samsung kernel ships a dedicated `gc_10_4_0_offset_m1.h` register-offset table and matching shader masks. The Titan register layout is not safely represented by merely selecting the generic GFX10.3 map. Context, SH, and UCONFIG register routing must be derived and validated independently.
+1. **Register map:** Samsung's source tree contains generic and M1-specific GC 10.4.0 offset/mask headers, and the definitions differ materially. But the inspected active A55 SGPU sources (`nv.c`, `vangogh_lite_reg_init.c`, `vangogh_lite_gc.c`) include the non-suffixed generic headers; the SGPU Makefile's include path resolves those names to the generic files. The presence of `_m1` variants does not prove they are used by this kernel build. Resolve the exact build/header selection before implementing any userspace register map. See [the vendor-kernel profile audit](a55-samsung-kernel-profile.md).
 2. **Submission semantics:** ring masks and syncobj capability bits do not prove that context creation, IB submission, fence wait, timeline wait, or sync-file export behave as RADV expects.
 3. **Memory/tiling:** GTT-only heap reporting is known, but allocation flags, cache policy, VA mapping, tiling/swizzle, DCC/CMASK/HTILE, and Android gralloc interop still require implementation-level validation.
 4. **Compiler:** ACO's shader encoding and register programming must match the actual MGFX1 shader core. The GFX10.3 command path and GFX11 shader-core selection cannot be collapsed into one enum without validating all affected code paths.
@@ -72,6 +72,8 @@ Read-only discovery is now good enough to move beyond basic probing, but it does
 The next useful project milestone is a **separate MGFX1/TITAN backend layer** over a pinned official Mesa baseline, with explicit gates for identity, command encoding, register mapping, memory, and synchronization. Avoid a one-line family alias or a forced IP-version substitution as a purported support patch.
 
 No code or binary from another RADV fork is imported into this repository. Public ports and Samsung's published kernel source are used only as technical references; all implementation in this repository remains independently authored.
+
+The Samsung kernel internally classifies the target as `CHIP_VANGOGH_LITE`, reports MGFX family / external revision 10, selects the M1_MID GPU-info table, and exposes a topology profile matching the phone probe. This adds a valuable hardware identity layer but does not establish the ACO shader target. See [the vendor-kernel profile audit](a55-samsung-kernel-profile.md) for parsed table values and the register-header selection ambiguity.
 
 ## Source references used for the independent audit
 
