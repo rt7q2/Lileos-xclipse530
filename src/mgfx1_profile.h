@@ -31,8 +31,8 @@ struct lileos_mgfx1_profile {
    uint32_t shader_arrays_per_engine;
    uint32_t compute_units_per_array;
    uint32_t wavefront_size;
-   uint32_t graphics_queues;
-   uint32_t compute_queues;
+   uint32_t stock_vulkan_graphics_queues;
+   uint32_t stock_vulkan_compute_queues;
    bool shader_isa_known;
 };
 
