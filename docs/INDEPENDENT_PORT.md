@@ -261,3 +261,38 @@ Source references for this audit:
 - Official Mesa RADV documentation: https://docs.mesa3d.org/drivers/radv.html
 - Mesa AMD GPU discovery source mirror (source tree from official Mesa GitLab): https://chromium.googlesource.com/external/gitlab.freedesktop.org/mesa/mesa/+/3dd38ff46c747d57feaa5dc27423032bc27704cd/src/amd/common/ac_gpu_info.c
 - DRM minimum version declaration is in `src/amd/common/amd_family.h`; Mesa 26.3 source audit records `AC_AMDGPU_DRM_MINOR=59` (DRM 3.59).
+
+
+## Next read-only IP inventory probe (2026-12-24)
+
+The new standalone source `tools/a55_drm_ip_probe.c` queries only:
+- `AMDGPU_INFO_HW_IP_COUNT` for GFX, COMPUTE, and DMA.
+- `AMDGPU_INFO_HW_IP_INFO` for instance 0 when the corresponding count is nonzero.
+
+It prints reported IP versions, capability flags, IB alignment values, and available-ring bitmasks. It performs no allocation, context creation, VM operation, register read, command submission, or stress test. Its ioctl numbers and data structures follow Linux 6.1 `include/uapi/drm/amdgpu_drm.h`.
+
+Run from Termux:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/rt7q2/Lileos-xclipse530/mesa-independent-bootstrap/tools/a55_drm_ip_probe.c | clang -x c - -O2 -Wall -Wextra -o "$TMPDIR/a55-drm-ip-probe" && su -c "$TMPDIR/a55-drm-ip-probe"
+```
+
+A successful count/info query is still descriptive evidence only; it does not validate queue submission or command-buffer compatibility. If a query fails, preserve its errno and do not substitute guessed IP versions.
+
+## Mesa DRM floor: choose the bring-up baseline deliberately
+
+The 3.59 minimum recorded above applies to the inspected Mesa 26.3 source snapshot; it is not a universal requirement for every Mesa revision. An older upstream Mesa source snapshot has an AMD common-code gate of DRM 3.42.0 and explicitly checks for syncobj wait support after that gate. The A55 reports 3.42.0, so it meets that older version floor exactly, but the syncobj requirement remains untested.
+
+This changes the bring-up strategy: compare pinned official Mesa revisions and select the newest upstream revision whose AMDGPU path still accepts DRM 3.42, then audit every newly unconditional UAPI dependency introduced after that point. Do not lower the 26.3.3 DRM floor by editing a constant; use an actual upstream baseline with the corresponding older ABI assumptions, then forward-port only changes whose kernel requirements are satisfied and independently verified.
+
+The older 3.42 source evidence is visible in this Mesa source snapshot:
+- https://chromium.googlesource.com/external/gitlab.freedesktop.org/mesa/mesa/+/a65089dfcee7f9d36fe1f0a72aacd8bfa4562bb8/src/amd/common/ac_gpu_info.c
+
+The latest 26.3 release notes explicitly state the 3.59 / Linux 6.11.2+ requirement:
+- https://docs.mesa3d.org/relnotes/26.3.0.html
+
+Next source-audit items after the IP probe:
+1. Identify a pinned upstream Mesa tag/commit with DRM floor 3.42.
+2. Verify the A55 implements the required syncobj wait path.
+3. Compare GFX/COMPUTE/DMA IP versions and ring masks with that Mesa revision's discovery and winsys expectations.
+4. Only then implement Xclipse family identification and hardware capability mapping. Never alias family 147 to a desktop ASIC without hardware evidence.
