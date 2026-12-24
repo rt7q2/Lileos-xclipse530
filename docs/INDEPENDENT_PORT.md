@@ -374,3 +374,17 @@ Source: https://chromium.googlesource.com/external/gitlab.freedesktop.org/mesa/m
 2. Audit the older Mesa revision's AMDGPU discovery requirements beyond the DRM gate: mandatory firmware-version queries, memory info, address-space, tiling, and IP metadata. Existing read-only probes do not yet establish these.
 3. Establish Xclipse 530's actual hardware generation, register/ISA model, memory topology, and firmware contract from reliable sources before adding a family mapping. Do not infer Navi compatibility from `GFX_VERSION=10.0`, family ID 147, or device ID 0x73a0 alone.
 4. Only after those checks, implement a narrowly scoped upstream-Mesa-based Xclipse bring-up path and build it. No RADV runtime or game rendering has been demonstrated yet.
+
+## Pinned CI baseline clarification (2026-12-24)
+
+**The CI-pinned commit `a65089dfcee7f9d36fe1f0a72aacd8bfa4562bb8` has a DRM floor of 3.42, not 3.59.** Its exact `src/amd/common/ac_gpu_info.c` checks `info->drm_minor < 42` and then requires a non-null sync-provider `wait` callback. The A55's reported DRM 3.42.0 meets that version gate exactly; it does not exceed it. Source: https://chromium.googlesource.com/external/gitlab.freedesktop.org/mesa/mesa/+/a65089dfcee7f9d36fe1f0a72aacd8bfa4562bb8/src/amd/common/ac_gpu_info.c
+
+The 3.59 floor belongs to a separate, newer Mesa 26.3 source snapshot and is retained above only as a comparison. It is **not** the floor of the current CI-pinned source. Do not use the 3.59 statement to conclude that the pinned build rejects the A55.
+
+The pinned commit still has independent blockers after the DRM version check:
+
+1. **Family identification:** the family switch in the pinned `ac_gpu_info.c` has no family-147/MGFX case. The A55 reports family 147, external revision 10, device ID `0x73a0`; the source therefore leaves the chip unknown and returns `AC_QUERY_GPU_INFO_UNIMPLEMENTED_HW`.
+2. **IP-level mapping:** the A55 reports GFX 10.0 and COMPUTE 10.0. The pinned source recognizes GFX 10.3 as `GFX10_3` and 10.1 as `GFX10`, but has no mapping for raw 10.0. Its minor-version normalization to 10.3 is limited to listed AMD families (NV, VGH, RMB, RPL, MDN), not family 147.
+3. **Remaining discovery gates:** the pinned source also requires GFX ME, MEC and PFP firmware queries, a usable address32_hi value from libdrm's VA-manager calculation, and `AMDGPU_INFO_MEMORY`. The existing `a55_radv_preflight.c` queries firmware and memory and prints a VA-derived address32 candidate, but the phone's corresponding result has not yet been recorded in this repository.
+
+Consequently the current pinned baseline is a useful compatibility starting point, not a ready driver. The next code work must preserve family 147 as an explicit unsupported MGFX target until the shader ISA, register/packet model, tiling, and compiler mapping are established. Do not force family 147 to VANGOGH/NAVI or rewrite 10.0 to 10.3 just to pass discovery.
