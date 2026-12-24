@@ -1,7 +1,7 @@
 /*
  * Read-only RADV preflight for Samsung Xclipse / AMDGPU-compatible DRM nodes.
  *
- * Queries AMDGPU_INFO_DEV_INFO and AMDGPU_INFO_MEMORY only.
+ * Queries read-only AMDGPU_INFO_ACCEL_WORKING, DEV_INFO, FW_VERSION, and MEMORY.
  * No GEM allocation, VM operation, context creation, register read, syncobj
  * creation, queue submission, or hardware state change is performed.
  *
@@ -20,6 +20,7 @@
 
 #define DRM_COMMAND_BASE 0x40
 #define DRM_AMDGPU_INFO 0x05
+#define AMDGPU_INFO_ACCEL_WORKING 0x00
 #define AMDGPU_INFO_DEV_INFO 0x16
 #define AMDGPU_INFO_FW_VERSION 0x0e
 #define AMDGPU_INFO_MEMORY 0x19
@@ -93,10 +94,10 @@ static void query_firmware(int fd, const char *name, uint32_t fw_type)
     req.query = AMDGPU_INFO_FW_VERSION;
     req.arg.query_fw.fw_type = fw_type;
     if (ioctl(fd, DRM_IOCTL_AMDGPU_INFO, &req) < 0) {
-        printf("%s=FAIL errno=%d (%s)\\n", name, errno, strerror(errno));
+        printf("%s=FAIL errno=%d (%s)\n", name, errno, strerror(errno));
         return;
     }
-    printf("%s=PASS version=0x%08x feature=0x%08x\\n", name, fw.ver, fw.feature);
+    printf("%s=PASS version=0x%08x feature=0x%08x\n", name, fw.ver, fw.feature);
 }
 
 static void print_bytes(const char *name, uint64_t bytes)
@@ -141,8 +142,36 @@ int main(int argc, char **argv)
            dev.vram_type, dev.vram_bit_width);
     printf("GART_PAGE_SIZE=%u\nPTE_FRAGMENT_SIZE=%u\n",
            dev.gart_page_size, dev.pte_fragment_size);
-    printf("VA_ALIGNMENT=%u\nVA_MAX=0x%" PRIx64 "\n",
-           dev.virtual_address_alignment, dev.virtual_address_max);
+    printf("VA_ALIGNMENT=%u\nVA_OFFSET=0x%" PRIx64 "\nVA_MAX=0x%" PRIx64 "\n",
+           dev.virtual_address_alignment, dev.virtual_address_offset, dev.virtual_address_max);
+    printf("HIGH_VA_OFFSET=0x%" PRIx64 "\nHIGH_VA_MAX=0x%" PRIx64 "\n",
+           dev.high_va_offset, dev.high_va_max);
+
+    uint32_t accel_working = 0;
+    if (query_info(fd, AMDGPU_INFO_ACCEL_WORKING, &accel_working,
+                   sizeof(accel_working)) < 0) {
+        printf("ACCEL_WORKING=FAIL errno=%d (%s)\n", errno, strerror(errno));
+    } else {
+        printf("ACCEL_WORKING=PASS value=%u\n", accel_working);
+    }
+
+    /*
+     * Mirror libdrm's read-only address32_hi calculation. libdrm initializes
+     * 32-bit VA managers from DEV_INFO and reports (va_max - 1) >> 32.
+     */
+    const uint64_t va_4g = UINT64_C(0x100000000);
+    uint64_t low_va_max = dev.virtual_address_max < va_4g ?
+                          dev.virtual_address_max : va_4g;
+    uint64_t high_va_limit = (dev.high_va_offset & ~UINT64_C(0xffffffff)) + va_4g;
+    uint64_t high_va_max = dev.high_va_max < high_va_limit ?
+                           dev.high_va_max : high_va_limit;
+    uint64_t address32_limit = high_va_max ? high_va_max : low_va_max;
+    if (address32_limit) {
+        printf("ADDRESS32_HI=0x%08" PRIx64 "\n",
+               (address32_limit - 1) >> 32);
+    } else {
+        puts("ADDRESS32_HI=UNAVAILABLE (empty VA range)");
+    }
 
     query_firmware(fd, "FW_GFX_ME", AMDGPU_INFO_FW_GFX_ME);
     query_firmware(fd, "FW_GFX_PFP", AMDGPU_INFO_FW_GFX_PFP);
