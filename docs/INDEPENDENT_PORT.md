@@ -233,3 +233,31 @@ This is a decisive ABI milestone, not proof that upstream RADV will initialize o
 Do not start by writing a replacement DRM winsys. The confirmed AMDGPU version and device-info query make upstream Mesa's existing AMDGPU/RADV path the first integration path to investigate. Next, inspect the exact official Mesa revision's device discovery and Xclipse family handling, then identify the earliest unsupported initialization assumption using source-level analysis. Any subsequent runtime probe must be narrowly scoped and reviewed for kernel risk before execution; do not jump directly to GEM/VM/command-submission tests.
 
 The source boundary remains unchanged: implementation work must come from the official Mesa repository and Linux UAPI only. No JimVulkan or other third-party Xclipse port code, patches, build scripts, or binaries.
+
+
+## Official Mesa source audit after the on-device probe (2026-12-24)
+
+A read-only review of the Mesa source snapshot mirrored from the official Mesa GitLab repository found two independent upstream blockers. This is source inspection only; no third-party Xclipse implementation was used.
+
+### Blocker 1: kernel DRM version floor
+
+In `src/amd/common/ac_gpu_info.c`, `ac_query_gpu_info()` rejects the device when `info->drm_minor < AC_AMDGPU_DRM_MINOR`, before it proceeds with normal GPU information discovery. The inspected Mesa 26.3 source baseline defines `AC_AMDGPU_DRM_MINOR` as 59 (DRM 3.59; kernel 6.11.2+). The A55 reports DRM 3.42.0 on kernel 6.1.162-android14-11.
+
+Therefore, this phone is below the inspected upstream Mesa 26.3 AMDGPU kernel-interface floor by 17 DRM minor revisions. A successful `DRM_IOCTL_AMDGPU_INFO(DEV_INFO)` does not bypass this separate version gate. Lowering the check without proving the missing UAPI and synchronization semantics would be unsafe and is not an acceptable compatibility fix.
+
+### Blocker 2: Xclipse family is not identified by this upstream source snapshot
+
+In the inspected `src/amd/common/ac_gpu_info.c`, `ac_identify_chip()` switches over the known AMD family IDs (SI, CI, KV, VI, CZ, AI, RV, NV, VGH, RMB, RPL, MDN, NV3, PHX, STX, GFX1170, NV4). There is no `FAMILY_XCLIPSE` case. If the kernel's reported family value 147 reaches this code, no family is assigned; the function reports an unknown family and returns false.
+
+This is a separate blocker from the DRM version floor. Even if the version gate were satisfied, this source snapshot does not map the A55's reported family 147 to a supported Mesa chip/gfx level.
+
+### Consequence and next engineering decision
+
+Do not attempt to force the A55 through the current upstream RADV path by changing only the DRM version constant or by aliasing family 147 to Navi21 based on the shared device ID `0x73a0`. The A55's family ID is explicitly 147, and the device ID alone is not sufficient to prove that its register map, IP versions, memory model, queue layout, or shader ISA match a desktop Navi21.
+
+The correct next task is to collect the remaining read-only hardware-description fields needed to determine the actual Xclipse 530 IP topology and compare them against the upstream GFX generation models. In particular, the current probe does not query DRM version-dependent synchronization support, IP block versions/queue counts, memory information, firmware versions, PCI bus identity, or address/tiling information. Do not issue register-read, allocation, VM, or command-submission ioctls until their safety and exact ABI are separately reviewed.
+
+Source references for this audit:
+- Official Mesa RADV documentation: https://docs.mesa3d.org/drivers/radv.html
+- Mesa AMD GPU discovery source mirror (source tree from official Mesa GitLab): https://chromium.googlesource.com/external/gitlab.freedesktop.org/mesa/mesa/+/3dd38ff46c747d57feaa5dc27423032bc27704cd/src/amd/common/ac_gpu_info.c
+- DRM minimum version declaration is in `src/amd/common/amd_family.h`; Mesa 26.3 source audit records `AC_AMDGPU_DRM_MINOR=59` (DRM 3.59).
