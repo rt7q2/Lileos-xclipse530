@@ -33,3 +33,23 @@ The existing `validate-a55-cs-probe` workflow compiles and runs this test for Li
 ## Boundary
 
 This is still a discovery/profile component, not an RADV ICD. The next actual driver integration gate is to connect this profile to pinned official Mesa discovery, resolve the non-PCI bus-info requirement, and independently validate the compiler/register model. No third-party Xclipse source or binary is imported.
+
+
+## Samsung kernel register-definition evidence
+
+The exact A556E SGPU kernel source used for this hardware audit includes the
+`gc_10_4_0_offset.h`, `gc_10_4_0_sh_mask.h`, and
+`gc_10_4_0_default.h` register-definition headers in its GFX 10.0
+implementation. The profile now records this as kernel register-header
+revision GFX 10.4.0, separately from the external reference's unverified
+GFX 10.3 register-interface hypothesis.
+
+These are **not interchangeable claims**: the included header revision does
+not prove the full hardware register interface is identical to a retail
+GFX10.4 part, and it says nothing conclusive about shader ISA. The disagreement
+is retained explicitly; `shader_isa_known` remains false and no ACO target
+or wave mode is selected.
+
+Source inspected (read-only, exact A556E kernel commit):
+`unthenamed/A556EXXUIEZJ1` / `f4f399eaa166483ff58258ae409fefe6ab222e05` /
+`workspace/kernel/drivers/gpu/drm/samsung/gpu/sgpu/gfx_v10_0.c`.
