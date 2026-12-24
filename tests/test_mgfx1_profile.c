@@ -20,6 +20,31 @@ static struct lileos_drm_identity a55_identity(void)
    };
 }
 
+
+static void assert_rejection_preserves_output(struct lileos_drm_identity *id)
+{
+   struct lileos_mgfx1_profile before = {
+      .marketing_name = "sentinel-name",
+      .kernel_asic_name = "sentinel-asic",
+      .shader_engines = 0x11111111,
+      .shader_arrays_per_engine = 0x22222222,
+      .compute_units_per_array = 0x33333333,
+      .wavefront_size = 0x44444444,
+      .stock_vulkan_graphics_queues = 0x55555555,
+      .stock_vulkan_compute_queues = 0x66666666,
+      .kernel_compute_ring_count = 0x77777777,
+      .reserved_ace_queue = 0x88888888,
+      .reserved_tmz_queue = 0x99999999,
+      .ordinary_compute_scheduler_count = 0xaaaaaaaa,
+      .shader_isa_known = true,
+   };
+   struct lileos_mgfx1_profile after = before;
+
+   assert(lileos_mgfx1_identify(id, &after) ==
+          LILEOS_PROFILE_UNSUPPORTED);
+   assert(memcmp(&after, &before, sizeof(before)) == 0);
+}
+
 int main(void)
 {
    struct lileos_drm_identity id = a55_identity();
@@ -44,36 +69,43 @@ int main(void)
    id.chip_rev++;
    assert(lileos_mgfx1_identify(&id, &profile) ==
           LILEOS_PROFILE_UNSUPPORTED);
+   assert_rejection_preserves_output(&id);
 
    id = a55_identity();
    id.family_id = 141;
    assert(lileos_mgfx1_identify(&id, &profile) ==
           LILEOS_PROFILE_UNSUPPORTED);
+   assert_rejection_preserves_output(&id);
 
    id = a55_identity();
    id.gfx_ip_minor = 3;
    assert(lileos_mgfx1_identify(&id, &profile) ==
           LILEOS_PROFILE_UNSUPPORTED);
+   assert_rejection_preserves_output(&id);
 
    id = a55_identity();
    id.drm_minor = 41;
    assert(lileos_mgfx1_identify(&id, &profile) ==
           LILEOS_PROFILE_UNSUPPORTED);
+   assert_rejection_preserves_output(&id);
 
    id = a55_identity();
    id.driver_name = "sgpu";
    assert(lileos_mgfx1_identify(&id, &profile) ==
           LILEOS_PROFILE_UNSUPPORTED);
+   assert_rejection_preserves_output(&id);
 
    id = a55_identity();
    id.compute_ip_minor = 1;
    assert(lileos_mgfx1_identify(&id, &profile) ==
           LILEOS_PROFILE_UNSUPPORTED);
+   assert_rejection_preserves_output(&id);
 
    id = a55_identity();
    id.gfx_ip_major = 9;
    assert(lileos_mgfx1_identify(&id, &profile) ==
           LILEOS_PROFILE_UNSUPPORTED);
+   assert_rejection_preserves_output(&id);
 
    assert(lileos_mgfx1_identify(NULL, &profile) ==
           LILEOS_PROFILE_UNSUPPORTED);
