@@ -83,7 +83,7 @@ int main(int argc, char **argv)
     const uint32_t handle = create.out.handle;
     printf("GTT_GEM_CREATE=PASS handle=%u size=%" PRIu64
            " alignment=%" PRIu64 "\n",
-           handle, PROBE_BO_SIZE, PROBE_ALIGNMENT);
+           handle, (uint64_t)PROBE_BO_SIZE, (uint64_t)PROBE_ALIGNMENT);
 
     struct drm_gem_close_local close_args = {.handle = handle, .pad = 0};
     int close_rc = ioctl(fd, DRM_IOCTL_GEM_CLOSE_LOCAL, &close_args);
