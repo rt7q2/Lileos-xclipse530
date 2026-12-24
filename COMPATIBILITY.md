@@ -1,11 +1,20 @@
-# 🎮 Compatibility
+# Compatibility status
 
-Tested on **Samsung Galaxy A55** (Xclipse 530)
+## Target
 
-| Game | FPS | Status | Version | Date |
-|---|:---:|:---:|:---:|:---:|
-| The Witcher 3 | 20–30 | 🟡 Playable | v0.1.0 | 2026-12-23 |
+Samsung Galaxy A55 (SM-A556E), Exynos 1480, Xclipse 530.
 
-**Status:** 🟢 Great · 🟡 Playable · 🟠 Poor · 🔴 Broken
+## Independent branch status
 
-> Informal results, not compared against the upstream driver.
+**Not yet supported by an independently implemented driver.**
+
+The previous experimental package history in this repository was produced by a workflow that fetched an external Xclipse port. Those results must not be presented as validation of this independent Mesa-based effort.
+
+No independent Xclipse 530 binary is currently produced by this branch.
+
+## Required evidence before claiming compatibility
+
+- Vulkan ICD loads and enumerates on SM-A556E.
+- Vulkan smoke and conformance tests complete.
+- Real-game tests complete without GPU hangs or device loss.
+- Results include driver commit, game version, settings, resolution, FPS methodology and thermal conditions.
