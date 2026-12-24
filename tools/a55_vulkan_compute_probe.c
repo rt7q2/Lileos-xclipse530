@@ -18,7 +18,7 @@ static const uint32_t compute_spv[] = {
    0x07230203, 0x00010300, 0, 14, 0,
    0x00020011, 1,                         /* OpCapability Shader */
    0x0003000e, 0, 1,                     /* OpMemoryModel Logical GLSL450 */
-   0x0006000f, 5, 11, 0x6e69616d, 0, 10, /* OpEntryPoint GLCompute %11 "main" %10 */
+   0x0005000f, 5, 11, 0x6e69616d, 0,    /* OpEntryPoint GLCompute %11 "main" */
    0x00060010, 11, 17, 1, 1, 1,          /* OpExecutionMode LocalSize 1 1 1 */
    0x00040047, 4, 6, 4,                  /* ArrayStride 4 */
    0x00050048, 5, 0, 35, 0,              /* MemberDecorate Offset 0 */
