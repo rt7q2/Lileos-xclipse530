@@ -67,7 +67,7 @@ static void print_error(const char *what) {
 
 int main(int argc, char **argv) {
     const char *path = argc > 1 ? argv[1] : "/dev/dri/renderD128";
-    int fd = open(path, O_RDONLY | O_CLOEXEC);
+    int fd = open(path, O_RDWR | O_CLOEXEC);
     if (fd < 0) {
         print_error("OPEN_RENDER_NODE");
         return 2;
