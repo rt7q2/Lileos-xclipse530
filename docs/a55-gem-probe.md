@@ -39,3 +39,19 @@ Root is used to match the already-tested access context; do not change device-no
 ## Safety boundary
 
 This is a minimal allocation-lifecycle test, not a stress test. It requests only 4 KiB once. It is not a graphics benchmark and does not change the active driver or Vulkan configuration.
+
+## Observed A55 result
+
+**Hardware run:** 2026-12-24, Galaxy A55 SM-A556E, `/dev/dri/renderD128`, executed as root.
+
+```text
+DEVICE=/dev/dri/renderD128
+OPEN=PASS
+GTT_GEM_CREATE=PASS handle=1 size=4096 alignment=4096
+GEM_CLOSE=PASS
+MODE=ONE_4K_GTT_OBJECT_CREATE_AND_CLOSE
+GPU_VA_BIND=NOT_TESTED
+GPU_SUBMISSION=NOT_TESTED
+```
+
+The phone accepted and released the requested 4 KiB GTT object. This is direct evidence for that allocation lifecycle only; it does not establish GPUVM, command submission, shader execution, or a working RADV Vulkan driver.
