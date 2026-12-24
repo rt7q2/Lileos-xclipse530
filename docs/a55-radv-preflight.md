@@ -49,3 +49,30 @@ device-discovery path can proceed. Only after discovery is understood should
 the project consider any controlled allocation/VM/context tests. Queue
 submission remains out of scope until the kernel's submission and fence
 semantics are independently established.
+
+
+## Host-side syncobj probe
+
+`tools/a55_syncobj_probe.c` is a separate, bounded test of the DRM syncobj UAPI.
+It creates one temporary binary syncobj and one temporary timeline syncobj,
+signals each from the CPU, waits for the signaled state, and destroys both.
+
+It does **not** allocate GEM buffers, create a GPU VM or context, read MMIO,
+submit command buffers, or execute shaders. A pass validates host-side
+create/signal/wait/destroy semantics only; it does not validate GPU-generated
+fences or queue submission.
+
+The probe compiled as an Android AArch64 PIE executable with
+`/system/bin/linker64` as its interpreter. Artifact:
+
+https://github.com/rt7q2/Lileos-xclipse530/actions/runs/51604904175/artifacts/17774249783
+
+After extracting the artifact on the phone, run it as root:
+
+```sh
+su -c 'chmod 755 /data/local/tmp/a55-syncobj-probe && /data/local/tmp/a55-syncobj-probe'
+```
+
+Expected output fields include `BINARY_SYNC`, `TIMELINE_SYNC`, and
+`GPU_SUBMISSION=NOT_TESTED`. Preserve the full output, including any errno
+values. A failure is useful evidence; do not retry by submitting GPU work.
