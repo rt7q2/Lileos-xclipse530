@@ -77,3 +77,11 @@ https://github.com/grate-driver/libdrm/blob/master/amdgpu/amdgpu_device.c
 ## CI interpretation
 
 A successful Linux or Android build validates only the unmodified upstream baseline and project probes. It does not demonstrate that the A55 is accepted by RADV, that a Vulkan ICD enumerates, or that any GPU command executes.
+
+## libdrm GPU-info initialization read
+
+An additional source audit found that libdrm's `amdgpu_query_gpu_info_init()` performs a legacy `AMDGPU_INFO_READ_MMR_REG` query for `GB_ADDR_CONFIG` at dword offset `0x263e`. For family IDs at or above `AMDGPU_FAMILY_AI=141`, libdrm skips the older per-SE raster/backend and tile-mode register reads; family 147 therefore follows that newer-family branch and reaches the single GB address-config query.
+
+The Samsung A55 kernel's `nv_allowed_read_registers` explicitly whitelists `mmGB_ADDR_CONFIG`. Its `nv_get_register_value()` special-cases that register and returns `adev->gfx.config.gb_addr_config` from cached kernel state for the Vangogh Lite ASIC instead of reading the raw register. The generic `AMDGPU_INFO_READ_MMR_REG` handler brackets the operation with gfx-off control, so this is a bounded standard info query, not a command submission.
+
+The preflight probe now issues the same exact libdrm query (offset `0x263e`, count 1, instance `0xffffffff`, flags 0) and prints `LIBDRM_GB_ADDR_CONFIG`. This closes a gap in the earlier preflight, which queried DEV_INFO and memory but did not exercise this libdrm initialization step. It does not prove the rest of libdrm initialization or GPU submission.
