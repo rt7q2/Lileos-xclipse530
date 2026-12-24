@@ -39,6 +39,33 @@ struct drm_gem_close_local {
     uint32_t pad;
 };
 
+struct drm_amdgpu_info_local {
+    uint64_t return_pointer;
+    uint32_t return_size;
+    uint32_t query;
+    union {
+        struct { uint32_t type, ip_instance; } query_hw_ip;
+        uint8_t raw[16];
+    } arg;
+};
+
+struct drm_amdgpu_info_device_prefix_local {
+    uint32_t device_id;
+    uint32_t chip_rev;
+    uint32_t external_rev;
+    uint32_t pci_rev;
+    uint32_t family;
+};
+
+struct drm_amdgpu_info_hw_ip_local {
+    uint32_t hw_ip_version_major;
+    uint32_t hw_ip_version_minor;
+    uint64_t capabilities_flags;
+    uint32_t ib_start_alignment;
+    uint32_t ib_size_alignment;
+    uint32_t available_rings;
+};
+
 union drm_amdgpu_gem_create_local {
     struct {
         uint64_t bo_size;
@@ -139,6 +166,8 @@ union drm_amdgpu_wait_cs_local {
 };
 
 #define DRM_COMMAND_BASE_LOCAL 0x40
+#define DRM_IOCTL_AMDGPU_INFO_LOCAL \
+    _IOW('d', DRM_COMMAND_BASE_LOCAL + 0x05, struct drm_amdgpu_info_local)
 #define DRM_IOCTL_GEM_CLOSE_LOCAL \
     _IOW('d', 0x09, struct drm_gem_close_local)
 #define DRM_IOCTL_AMDGPU_GEM_CREATE_LOCAL \
@@ -156,6 +185,11 @@ union drm_amdgpu_wait_cs_local {
 #define DRM_IOCTL_AMDGPU_WAIT_CS_LOCAL \
     _IOWR('d', DRM_COMMAND_BASE_LOCAL + 0x09, union drm_amdgpu_wait_cs_local)
 
+#define AMDGPU_INFO_HW_IP_INFO_LOCAL 0x02U
+#define AMDGPU_INFO_HW_IP_COUNT_LOCAL 0x03U
+#define AMDGPU_INFO_DEV_INFO_LOCAL 0x16U
+#define AMDGPU_HW_IP_GFX_LOCAL 0U
+#define AMDGPU_HW_IP_COMPUTE_LOCAL 1U
 #define AMDGPU_GEM_DOMAIN_GTT_LOCAL (1ULL << 1)
 #define AMDGPU_GEM_CREATE_CPU_GTT_USWC_LOCAL (1ULL << 2)
 #define AMDGPU_CTX_OP_ALLOC_CTX_LOCAL 1U
@@ -213,6 +247,100 @@ static uint64_t monotonic_ns(void)
     if (clock_gettime(CLOCK_MONOTONIC, &ts) != 0)
         return 0;
     return (uint64_t)ts.tv_sec * UINT64_C(1000000000) + (uint64_t)ts.tv_nsec;
+}
+
+static int query_hw_ip_count(int fd, uint32_t type, uint32_t *count)
+{
+    struct drm_amdgpu_info_local req;
+    memset(&req, 0, sizeof(req));
+    *count = 0;
+    req.return_pointer = (uint64_t)(uintptr_t)count;
+    req.return_size = sizeof(*count);
+    req.query = AMDGPU_INFO_HW_IP_COUNT_LOCAL;
+    req.arg.query_hw_ip.type = type;
+    req.arg.query_hw_ip.ip_instance = 0;
+    return ioctl(fd, DRM_IOCTL_AMDGPU_INFO_LOCAL, &req);
+}
+
+static int query_hw_ip_info(int fd, uint32_t type,
+                            struct drm_amdgpu_info_hw_ip_local *info)
+{
+    struct drm_amdgpu_info_local req;
+    memset(&req, 0, sizeof(req));
+    memset(info, 0, sizeof(*info));
+    req.return_pointer = (uint64_t)(uintptr_t)info;
+    req.return_size = sizeof(*info);
+    req.query = AMDGPU_INFO_HW_IP_INFO_LOCAL;
+    req.arg.query_hw_ip.type = type;
+    req.arg.query_hw_ip.ip_instance = 0;
+    return ioctl(fd, DRM_IOCTL_AMDGPU_INFO_LOCAL, &req);
+}
+
+/* Abort before allocating or submitting unless this is the audited A55 ASIC. */
+static int verify_target_device(int fd)
+{
+    struct drm_amdgpu_info_local req;
+    struct drm_amdgpu_info_device_prefix_local dev;
+    memset(&req, 0, sizeof(req));
+    memset(&dev, 0, sizeof(dev));
+    req.return_pointer = (uint64_t)(uintptr_t)&dev;
+    req.return_size = sizeof(dev);
+    req.query = AMDGPU_INFO_DEV_INFO_LOCAL;
+    if (ioctl(fd, DRM_IOCTL_AMDGPU_INFO_LOCAL, &req) < 0)
+        return ioctl_error("TARGET_DEV_INFO");
+
+    printf("TARGET_DEVICE_ID=0x%04x CHIP_REV=0x%08x EXTERNAL_REV=%u FAMILY=%u\n",
+           dev.device_id, dev.chip_rev, dev.external_rev, dev.family);
+    if (dev.device_id != 0x73a0U ||
+        dev.chip_rev != 0x01300100U ||
+        dev.external_rev != 10U ||
+        dev.family != 147U) {
+        puts("TARGET_IDENTITY=FAIL reason=NOT_AUDITED_A55_MGFX1_MID");
+        return -1;
+    }
+    puts("TARGET_IDENTITY=PASS");
+
+    const uint32_t types[2] = {
+        AMDGPU_HW_IP_GFX_LOCAL, AMDGPU_HW_IP_COMPUTE_LOCAL
+    };
+    const uint32_t expected_masks[2] = { 0x0fU, 0x07U };
+    const char *names[2] = { "GFX", "COMPUTE" };
+
+    for (unsigned i = 0; i < 2; ++i) {
+        uint32_t count = 0;
+        struct drm_amdgpu_info_hw_ip_local info;
+        if (query_hw_ip_count(fd, types[i], &count) < 0) {
+            char name[64];
+            snprintf(name, sizeof(name), "%s_IP_COUNT", names[i]);
+            ioctl_error(name);
+            return -1;
+        }
+        if (count != 1) {
+            printf("%s_IP_COUNT=FAIL expected=1 got=%u\n", names[i], count);
+            return -1;
+        }
+        if (query_hw_ip_info(fd, types[i], &info) < 0) {
+            char name[64];
+            snprintf(name, sizeof(name), "%s_IP_INFO", names[i]);
+            ioctl_error(name);
+            return -1;
+        }
+        printf("%s_IP=%.0f.%u RINGS=0x%08x IB_ALIGN=%u/%u\n",
+               names[i], (double)info.hw_ip_version_major,
+               info.hw_ip_version_minor, info.available_rings,
+               info.ib_start_alignment, info.ib_size_alignment);
+        if (info.hw_ip_version_major != 10U ||
+            info.hw_ip_version_minor != 0U ||
+            info.ib_start_alignment != 32U ||
+            info.ib_size_alignment != 32U ||
+            info.available_rings != expected_masks[i]) {
+            printf("%s_PREFLIGHT=FAIL reason=IP_PROFILE_MISMATCH\n", names[i]);
+            return -1;
+        }
+        printf("%s_PREFLIGHT=PASS\n", names[i]);
+    }
+    puts("TARGET_PREFLIGHT=PASS");
+    return 0;
 }
 
 static int create_context(int fd, uint32_t *ctx_id)
@@ -391,6 +519,12 @@ int main(int argc, char **argv)
         return 2;
     }
     printf("DEVICE=%s\nOPEN=PASS\n", path);
+
+    if (verify_target_device(fd) < 0) {
+        close(fd);
+        puts("GPU_SUBMISSION=NOT_ATTEMPTED");
+        return 3;
+    }
 
     int result = 0;
     int submitted = 0;
