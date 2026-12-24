@@ -38,7 +38,7 @@ This repository is the project control plane (CI, build configuration, documenta
 
 ## Important
 
-Until the independent hardware-support work is implemented and tested, this branch does not produce an installable Xclipse 530 driver. Do not install artifacts from the audit workflow; it intentionally produces none.
+Until the independent hardware-support work is implemented and tested, this branch does not produce an installable Xclipse 530 driver. Do not install artifacts from this workflow: they are unmodified upstream baseline builds and contain no Xclipse 530 support.
 
 ## Documentation
 
