@@ -42,7 +42,20 @@ static void assert_rejection_preserves_output(struct lileos_drm_identity *id)
 
    assert(lileos_mgfx1_identify(id, &after) ==
           LILEOS_PROFILE_UNSUPPORTED);
-   assert(memcmp(&after, &before, sizeof(before)) == 0);
+   assert(after.marketing_name == before.marketing_name);
+   assert(after.kernel_asic_name == before.kernel_asic_name);
+   assert(after.shader_engines == before.shader_engines);
+   assert(after.shader_arrays_per_engine == before.shader_arrays_per_engine);
+   assert(after.compute_units_per_array == before.compute_units_per_array);
+   assert(after.wavefront_size == before.wavefront_size);
+   assert(after.stock_vulkan_graphics_queues == before.stock_vulkan_graphics_queues);
+   assert(after.stock_vulkan_compute_queues == before.stock_vulkan_compute_queues);
+   assert(after.kernel_compute_ring_count == before.kernel_compute_ring_count);
+   assert(after.reserved_ace_queue == before.reserved_ace_queue);
+   assert(after.reserved_tmz_queue == before.reserved_tmz_queue);
+   assert(after.ordinary_compute_scheduler_count ==
+          before.ordinary_compute_scheduler_count);
+   assert(after.shader_isa_known == before.shader_isa_known);
 }
 
 int main(void)
