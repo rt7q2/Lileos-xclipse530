@@ -23,6 +23,7 @@ Vulkan Hardware Database report 35046 is for **SM-A5560**, not the user's SM-A55
 - one shader engine, one shader array per engine, two compute units per shader array, two SIMDs per CU;
 - wavefront size 64, 16 wavefronts per SIMD, 1024 VGPRs/SIMD, 2048 SGPRs/SIMD;
 - subgroup size 64, with subgroup-size-control limits 32–64;
+- queue family 0: four queues with GRAPHICS, COMPUTE, TRANSFER and SPARSE_BINDING; queue family 1: two queues with COMPUTE, TRANSFER and SPARSE_BINDING;
 - `shaderFloat16=true`, `shaderInt8=true`;
 - `textureCompressionBC=false`, `textureCompressionASTC_LDR=true`, `textureCompressionETC2=true`.
 
