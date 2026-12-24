@@ -2,6 +2,9 @@ name: mesa-upstream-audit
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - mesa-independent-bootstrap
 
 permissions:
   contents: read
