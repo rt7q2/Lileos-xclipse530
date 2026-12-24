@@ -19,9 +19,9 @@ The branch now cross-compiles an **unmodified upstream RADV baseline** for Andro
 - Artifact: `radv-upstream-android-arm64-8b57fb6d9c4536344c82534e084a3916d57c7115`.
 - Output: `libvulkan_radeon.so`, ELF64 AArch64, SONAME `libvulkan_radeon.so`.
 - SHA-256: `a2058200b8987c0707e9e89570d47ad3309becb0da9ab5e3958556aaae6a220f`.
-- CI run: https://github.com/rt7q2/Lileos-xclipse530/actions/runs/51603555343.
+- CI run: https://github.com/rt7q2/Lileos-xclipse530/actions/runs/51604904175.\n- Host-only syncobj probe: Android AArch64 PIE, artifact https://github.com/rt7q2/Lileos-xclipse530/actions/runs/51604904175/artifacts/17774249783.\n- The probe tests CPU-side syncobj create/signal/wait/destroy only; it does not test GPU submission.
 
-## Required evidence before claiming compatibility
+## Required evidence before claiming compatibility\n\n- Host-side binary and timeline syncobj probe results from the actual A55 render node.\n- Controlled GEM allocation, GPUVM mapping, and context lifecycle tests.\n- Only then, carefully gated queue-submission and fence tests.
 
 - Vulkan ICD loads and enumerates on SM-A556E.
 - Vulkan smoke and conformance tests complete.
