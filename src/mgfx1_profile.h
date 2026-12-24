@@ -30,7 +30,11 @@ struct lileos_mgfx1_profile {
    uint32_t shader_engines;
    uint32_t shader_arrays_per_engine;
    uint32_t compute_units_per_array;
-   uint32_t wavefront_size;
+   /* Separate raw observations; neither selects an ACO wave mode. */
+   uint32_t kernel_reported_wavefront_size;
+   uint32_t stock_vulkan_reported_wavefront_size;
+   uint32_t stock_vulkan_subgroup_size_min;
+   uint32_t stock_vulkan_subgroup_size_max;
    uint32_t stock_vulkan_graphics_queues;
    uint32_t stock_vulkan_compute_queues;
    uint32_t kernel_compute_ring_count;
