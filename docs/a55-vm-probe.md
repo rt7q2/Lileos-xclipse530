@@ -42,3 +42,8 @@ A successful result should include:
 This establishes only basic allocation/context/VM lifecycle compatibility through the vendor's AMDGPU-compatible UAPI. It does not establish command submission, fence semantics, shader ISA, register programming, image tiling, display integration, or Vulkan conformance.
 
 If a step fails, preserve the exact errno and message. Do not retry repeatedly or increase allocation sizes; one failed lifecycle probe is sufficient evidence for the next source-level investigation.
+
+
+## Validation boundary
+
+The CI compiler check verifies the Android ARM64 ABI layout and warnings-as-errors build only. Actual kernel acceptance must be measured on the phone; a successful cross-build is not a PASS for GEM, context, or GPUVM operations.
