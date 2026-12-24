@@ -162,10 +162,14 @@ int main(void)
         vr = enumerate_extensions(devices[d], NULL, &ext_count, exts);
         printf("DEVICE_EXTENSIONS=%s count=%u\n", result_name(vr), ext_count);
         const int amd_core = has_extension(exts, ext_count, VK_AMD_SHADER_CORE_PROPERTIES_EXTENSION_NAME);
+        const int amd_shader_info = has_extension(exts, ext_count, VK_AMD_SHADER_INFO_EXTENSION_NAME);
+        const int pipeline_exec = has_extension(exts, ext_count, VK_KHR_PIPELINE_EXECUTABLE_PROPERTIES_EXTENSION_NAME);
         const int subgroup_control = has_extension(exts, ext_count, VK_EXT_SUBGROUP_SIZE_CONTROL_EXTENSION_NAME);
         const int props2_ext = has_extension(exts, ext_count, VK_KHR_GET_PHYSICAL_DEVICE_PROPERTIES_2_EXTENSION_NAME);
         const int driver_props_ext = has_extension(exts, ext_count, VK_KHR_DRIVER_PROPERTIES_EXTENSION_NAME);
         printf("EXT_AMD_SHADER_CORE_PROPERTIES=%s\n", amd_core ? "YES" : "NO");
+        printf("EXT_AMD_SHADER_INFO=%s\n", amd_shader_info ? "YES" : "NO");
+        printf("EXT_KHR_PIPELINE_EXECUTABLE_PROPERTIES=%s\n", pipeline_exec ? "YES" : "NO");
         printf("EXT_SUBGROUP_SIZE_CONTROL=%s\n", subgroup_control ? "YES" : "NO");
         printf("EXT_GET_PHYSICAL_DEVICE_PROPERTIES2=%s\n", props2_ext ? "YES" : "NO");
         printf("EXT_DRIVER_PROPERTIES=%s\n", driver_props_ext ? "YES" : "NO");
