@@ -147,8 +147,7 @@ static int test_binary_syncobj(int fd)
         return -1;
     }
     puts("BINARY_WAIT=PASS");
-    destroy_syncobj(fd, handle);
-    return 0;
+    return destroy_syncobj(fd, handle);
 }
 
 static int test_timeline_syncobj(int fd)
@@ -196,8 +195,7 @@ static int test_timeline_syncobj(int fd)
         return -1;
     }
     puts("TIMELINE_WAIT=PASS point=1");
-    destroy_syncobj(fd, handle);
-    return 0;
+    return destroy_syncobj(fd, handle);
 }
 
 int main(int argc, char **argv)
