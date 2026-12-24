@@ -75,3 +75,36 @@ Only after correctness gates pass should we evaluate compiler options, shader-ca
 The `mesa-upstream-audit` GitHub Actions workflow clones the official Mesa GitLab repository, verifies the RADV source tree exists, records the exact Mesa commit, and scans the AMD source paths for explicit Xclipse references. It intentionally does not create an installable driver.
 
 This is a provenance and feasibility checkpoint, not a driver build.
+
+
+## SM-A556E stock-kernel findings (2026-12-24)
+
+The first on-device diagnostic report supplied for this project shows:
+
+- Device build fingerprint identifies Samsung SM-A556E / A55 on Android 17.
+- Kernel: `6.1.162-android14-11`.
+- Loaded GPU module: `sgpu`.
+- Loaded display/DRM module: `exynos_drm`.
+- GPU platform device: `/sys/devices/platform/10e00000.sgpu`.
+- Its sysfs tree exposes a `devfreq` directory and firmware-version attributes.
+- Driver symlinks resolve to Samsung's `sgpu` and `exynos-drm` platform drivers.
+- `/dev/dri` existed but showed no entries in the supplied listing.
+- No `amdgpu` module appeared in `/proc/modules`.
+
+### Engineering interpretation
+
+This is direct evidence that the stock A55 graphics stack is driven by Samsung's `sgpu` kernel module and Exynos DRM integration, not by the Linux `amdgpu` KMD expected by the normal upstream RADV winsys path. Consequently, simply compiling upstream RADV for Android cannot make it operate on this device.
+
+The empty `/dev/dri` listing is an important observation, but it is not by itself proof that every DRM UAPI is absent: the report does not enumerate all device nodes, ioctl definitions, or vendor submission interfaces. We must identify the exact userspace-to-kernel interface used by the stock Vulkan driver before deciding whether an adapter is feasible.
+
+### Next required evidence
+
+Collect, without changing the phone:
+
+1. Full listing and permissions for `/dev/dri` and other GPU-related nodes.
+2. `/sys/class/drm` and `/sys/kernel/debug/dri` availability and contents, where readable.
+3. `/sys/devices/platform/10e00000.sgpu/uevent`, `modalias`, `of_node/compatible`, firmware version, and devfreq attributes.
+4. GPU-related entries under `/proc`, `/sys/kernel`, and `/sys/module/sgpu/parameters`.
+5. The installed Vulkan driver identity and supported Vulkan version/extensions from a stock Vulkan query tool, if available.
+
+Do not attempt to load `amdgpu`, create fake DRM nodes, or replace the stock kernel driver as a diagnostic shortcut. First map the real SGPU ABI and determine whether a userspace bridge can be built safely.
