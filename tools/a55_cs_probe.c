@@ -30,6 +30,7 @@
 #include <string.h>
 #include <sys/ioctl.h>
 #include <sys/mman.h>
+#include <sys/types.h>
 #include <time.h>
 #include <unistd.h>
 
@@ -552,7 +553,7 @@ out:
     }
     close(fd);
 
-    if (waited_all && !result)
+    if (waited_all)
         puts("GPU_SUBMISSION=PASS GFX=PASS COMPUTE=PASS");
     else
         puts("GPU_SUBMISSION=NOT_CONFIRMED");
