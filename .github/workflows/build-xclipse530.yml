@@ -53,10 +53,11 @@ jobs:
 
       - name: Build Xclipse RADV for Android arm64
         env:
-          ANDROID_NDK_HOME: ${{ env.ANDROID_HOME }}/ndk/29.0.14206865
           NO_PGO: "1"
         working-directory: radv-xclipse
         run: |
+          ANDROID_NDK_HOME="$ANDROID_HOME/ndk/29.0.14206865"
+          test -x "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android34-clang"
           ./build.sh "$ANDROID_NDK_HOME"
           test -n "$(find dist -maxdepth 1 -type f -name '*.zip' -print -quit)"
           mkdir -p ../validated
