@@ -47,6 +47,13 @@ static void assert_rejection_preserves_output(struct lileos_drm_identity *id)
           LILEOS_PROFILE_UNSUPPORTED);
    assert(after.marketing_name == before.marketing_name);
    assert(after.kernel_asic_name == before.kernel_asic_name);
+   assert(after.reference_codename == before.reference_codename);
+   assert(after.reference_shader_core_gfx_major == before.reference_shader_core_gfx_major);
+   assert(after.reference_shader_core_gfx_minor == before.reference_shader_core_gfx_minor);
+   assert(after.reference_register_interface_gfx_major == before.reference_register_interface_gfx_major);
+   assert(after.reference_register_interface_gfx_minor == before.reference_register_interface_gfx_minor);
+   assert(after.reference_architecture_hypothesis_verified ==
+          before.reference_architecture_hypothesis_verified);
    assert(after.shader_engines == before.shader_engines);
    assert(after.shader_arrays_per_engine == before.shader_arrays_per_engine);
    assert(after.compute_units_per_array == before.compute_units_per_array);
