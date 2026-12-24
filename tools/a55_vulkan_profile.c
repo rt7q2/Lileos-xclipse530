@@ -164,19 +164,38 @@ int main(void)
         const int amd_core = has_extension(exts, ext_count, VK_AMD_SHADER_CORE_PROPERTIES_EXTENSION_NAME);
         const int subgroup_control = has_extension(exts, ext_count, VK_EXT_SUBGROUP_SIZE_CONTROL_EXTENSION_NAME);
         const int props2_ext = has_extension(exts, ext_count, VK_KHR_GET_PHYSICAL_DEVICE_PROPERTIES_2_EXTENSION_NAME);
+        const int driver_props_ext = has_extension(exts, ext_count, VK_KHR_DRIVER_PROPERTIES_EXTENSION_NAME);
         printf("EXT_AMD_SHADER_CORE_PROPERTIES=%s\n", amd_core ? "YES" : "NO");
         printf("EXT_SUBGROUP_SIZE_CONTROL=%s\n", subgroup_control ? "YES" : "NO");
         printf("EXT_GET_PHYSICAL_DEVICE_PROPERTIES2=%s\n", props2_ext ? "YES" : "NO");
+        printf("EXT_DRIVER_PROPERTIES=%s\\n", driver_props_ext ? "YES" : "NO");
 
         if (get_properties2) {
             VkPhysicalDeviceSubgroupProperties subgroup = {
                 .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_SUBGROUP_PROPERTIES,
             };
+            VkPhysicalDeviceDriverProperties driver = {
+                .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_DRIVER_PROPERTIES,
+            };
             VkPhysicalDeviceProperties2 p2 = {
                 .sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PROPERTIES_2,
                 .pNext = &subgroup,
+            if (VK_VERSION_MAJOR(props.apiVersion) > 1 ||
+                (VK_VERSION_MAJOR(props.apiVersion) == 1 && VK_VERSION_MINOR(props.apiVersion) >= 2) ||
+                driver_props_ext) {
+                driver.pNext = p2.pNext;
+                p2.pNext = &driver;
+            }
             };
             get_properties2(devices[d], &p2);
+            if (p2.pNext == &driver) {
+                printf("DRIVER_NAME=%s\\n", driver.driverName);
+                printf("DRIVER_INFO=%s\\n", driver.driverInfo);
+                printf("DRIVER_ID=%u\\n", (unsigned)driver.driverID);
+                printf("CONFORMANCE_VERSION=%u.%u.%u.%u\\n",
+                       driver.conformanceVersion.major, driver.conformanceVersion.minor,
+                       driver.conformanceVersion.subminor, driver.conformanceVersion.patch);
+            }
             printf("SUBGROUP_SIZE=%u\n", subgroup.subgroupSize);
             printf("SUBGROUP_SUPPORTED_STAGES=0x%08x\n", subgroup.supportedStages);
             printf("SUBGROUP_SUPPORTED_OPERATIONS=0x%08x\n", subgroup.supportedOperations);
