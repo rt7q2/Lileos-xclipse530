@@ -33,8 +33,8 @@ int main(void)
    assert(profile.shader_arrays_per_engine == 1);
    assert(profile.compute_units_per_array == 2);
    assert(profile.wavefront_size == 64);
-   assert(profile.graphics_queues == 4);
-   assert(profile.compute_queues == 2);
+   assert(profile.stock_vulkan_graphics_queues == 4);
+   assert(profile.stock_vulkan_compute_queues == 2);
    assert(!profile.shader_isa_known);
 
    id.chip_rev++;
