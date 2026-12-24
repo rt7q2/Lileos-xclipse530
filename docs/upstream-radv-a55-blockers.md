@@ -12,22 +12,23 @@ This is a source-level audit, not a compatibility patch.
 - Device ID: `0x73a0`; kernel family ID: `147`; external revision: `10`.
 - Chip revision: `0x01300100`, decoded by Samsung's kernel as MGFX1_MID EVT0.
 - Raw GFX and COMPUTE IP version reported by the phone: `10.0`.
-- User-run hardware probes now confirm one 4 KiB GTT GEM create/close and one 4 KiB GEM + context + GPUVA map/unmap/destroy lifecycle.
+- User-run hardware probes confirm one 4 KiB GTT GEM create/close and one 4 KiB GEM + context + GPUVA map/unmap/destroy lifecycle.
+- User-run syncobj probe confirms successful host-side binary and timeline syncobj create/signal/wait/destroy operations, plus conversion to sync files for both types.
 
-The lifecycle results are recorded separately in `a55-gem-probe.md` and `a55-vm-probe.md`. They do not prove command submission.
+The lifecycle results are recorded separately in `a55-gem-probe.md` and `a55-vm-probe.md`. The syncobj result is host synchronization evidence only: it does not establish GPU fence signaling, queue submission, or command completion.
 
 ## Important unresolved evidence conflict: queue masks
 
 The previous discovery notes contain inconsistent ring-mask records: one record lists GFX/COMPUTE masks as `0x0f/0x07`, while another records both as zero. Do not use either value as a confirmed hardware fact until the phone is queried again and the raw output is archived.
 
-This matters directly: the pinned Mesa code counts an IP as available only when its `available_rings` is nonzero (unless user queues are enabled). It then rejects initialization if both GFX and COMPUTE queue counts are zero. The successful context ioctl does not resolve this: context creation is not queue discovery or submission.
+This matters directly: the pinned Mesa code counts an IP as available only when its `available_rings` is nonzero (unless user queues are enabled). It then rejects initialization if both GFX and COMPUTE queue counts are zero. Successful context creation and host syncobj operations do not resolve this: neither is queue discovery or GPU submission.
 
 ## Pinned Mesa source findings
 
 Source: `src/amd/common/ac_gpu_info.c` at the pinned commit.
 
 1. **DRM floor:** the source accepts DRM 3.42 or newer.
-2. **Synchronization:** it requires the selected sync provider's basic `wait` callback to be non-null. Advertised DRM syncobj capability bits alone do not prove that RADV selected a working provider.
+2. **Synchronization:** it requires the selected sync provider's basic `wait` callback to be non-null. The phone's successful binary/timeline syncobj ioctls are useful evidence for the kernel syncobj interface, but do not prove that RADV selects a compatible provider or that GPU fences signal correctly.
 3. **IP discovery:** on DRM minor 42, it reads `hw_ip_version_major/minor`; the `ip_discovery_version` path is used only from DRM 3.48 when populated.
 4. **Firmware:** it requires successful GFX ME, GFX MEC, and GFX PFP firmware-version queries.
 5. **Address space and memory:** it requires `amdgpu_sw_info_address32_hi` and `AMDGPU_INFO_MEMORY`.
@@ -47,7 +48,7 @@ The external Xclipse port's split command-processor/shader-core model remains an
 ## Next engineering gates
 
 1. Re-query and reconcile GFX/COMPUTE `available_rings` on the phone.
-2. Run the Android syncobj probe and record binary and timeline wait/signal results. Host-side syncobj success is still not GPU fence correctness.
+2. Compare host syncobj behavior with the exact DRM sync provider path selected by pinned Mesa; then establish GPU fence signaling through a safe, bounded submission test.
 3. Audit the pinned Mesa winsys submission path and compare every ioctl/IB/fence requirement against the Samsung SGPU UAPI implementation.
 4. Establish a source-backed MGFX1 shader ISA/compiler target and exact register/packet model before enabling ACO.
 5. Only then implement a separately gated MGFX1 backend; do not expose Vulkan features by guessing.
