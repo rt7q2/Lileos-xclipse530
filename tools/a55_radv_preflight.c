@@ -21,7 +21,11 @@
 #define DRM_COMMAND_BASE 0x40
 #define DRM_AMDGPU_INFO 0x05
 #define AMDGPU_INFO_DEV_INFO 0x16
+#define AMDGPU_INFO_FW_VERSION 0x0e
 #define AMDGPU_INFO_MEMORY 0x19
+#define AMDGPU_INFO_FW_GFX_ME 0x04
+#define AMDGPU_INFO_FW_GFX_PFP 0x05
+#define AMDGPU_INFO_FW_GFX_MEC 0x08
 
 struct drm_amdgpu_info {
     uint64_t return_pointer;
@@ -30,6 +34,7 @@ struct drm_amdgpu_info {
     union {
         struct { uint32_t id, pad; } mode_crtc;
         struct { uint32_t type, ip_instance; } query_hw_ip;
+        struct { uint32_t fw_type, ip_instance, index, pad; } query_fw;
         uint8_t raw[16];
     } arg;
 };
@@ -77,6 +82,23 @@ static int query_info(int fd, uint32_t query, void *out, uint32_t size)
     return ioctl(fd, DRM_IOCTL_AMDGPU_INFO, &req);
 }
 
+
+static void query_firmware(int fd, const char *name, uint32_t fw_type)
+{
+    struct drm_amdgpu_info req;
+    struct { uint32_t ver, feature; } fw = {0};
+    memset(&req, 0, sizeof(req));
+    req.return_pointer = (uint64_t)(uintptr_t)&fw;
+    req.return_size = sizeof(fw);
+    req.query = AMDGPU_INFO_FW_VERSION;
+    req.arg.query_fw.fw_type = fw_type;
+    if (ioctl(fd, DRM_IOCTL_AMDGPU_INFO, &req) < 0) {
+        printf("%s=FAIL errno=%d (%s)\\n", name, errno, strerror(errno));
+        return;
+    }
+    printf("%s=PASS version=0x%08x feature=0x%08x\\n", name, fw.ver, fw.feature);
+}
+
 static void print_bytes(const char *name, uint64_t bytes)
 {
     printf("%s=%" PRIu64 " bytes (%.2f MiB)\n",
@@ -121,6 +143,10 @@ int main(int argc, char **argv)
            dev.gart_page_size, dev.pte_fragment_size);
     printf("VA_ALIGNMENT=%u\nVA_MAX=0x%" PRIx64 "\n",
            dev.virtual_address_alignment, dev.virtual_address_max);
+
+    query_firmware(fd, "FW_GFX_ME", AMDGPU_INFO_FW_GFX_ME);
+    query_firmware(fd, "FW_GFX_PFP", AMDGPU_INFO_FW_GFX_PFP);
+    query_firmware(fd, "FW_GFX_MEC", AMDGPU_INFO_FW_GFX_MEC);
 
     struct drm_amdgpu_memory_info mem;
     memset(&mem, 0, sizeof(mem));
