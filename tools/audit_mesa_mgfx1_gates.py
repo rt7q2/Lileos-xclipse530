@@ -13,7 +13,7 @@ family_header = (ROOT / "src/amd/addrlib/src/amdgpu_asic_addr.h").read_text()
 family_values = {
     int(value, 0)
     for value in __import__("re").findall(
-        r"^\\s*#define\\s+FAMILY_[A-Z0-9_]+\\s+(0x[0-9a-fA-F]+|[0-9]+)",
+        r"^\s*#define\s+FAMILY_[A-Z0-9_]+\s+(0x[0-9a-fA-F]+|[0-9]+)",
         family_header,
         __import__("re").M,
     )
@@ -24,7 +24,8 @@ checks = {
         and 'AC_QUERY_GPU_INFO_UNIMPLEMENTED_HW' in gpu
     ),
     "observed family 147 absent from pinned Mesa family constants": (
-        147 not in family_values
+        144 in family_values
+        and 147 not in family_values
         and "case FAMILY_VGH:" in gpu
         and "identify_chip(VANGOGH);" in gpu
     ),
