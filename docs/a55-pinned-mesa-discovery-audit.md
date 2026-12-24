@@ -85,3 +85,11 @@ An additional source audit found that libdrm's `amdgpu_query_gpu_info_init()` pe
 The Samsung A55 kernel's `nv_allowed_read_registers` explicitly whitelists `mmGB_ADDR_CONFIG`. Its `nv_get_register_value()` special-cases that register and returns `adev->gfx.config.gb_addr_config` from cached kernel state for the Vangogh Lite ASIC instead of reading the raw register. The generic `AMDGPU_INFO_READ_MMR_REG` handler brackets the operation with gfx-off control, so this is a bounded standard info query, not a command submission.
 
 The preflight probe now issues the same exact libdrm query (offset `0x263e`, count 1, instance `0xffffffff`, flags 0) and prints `LIBDRM_GB_ADDR_CONFIG`. This closes a gap in the earlier preflight, which queried DEV_INFO and memory but did not exercise this libdrm initialization step. It does not prove the rest of libdrm initialization or GPU submission.
+
+## MGFX compute queue exposure quirk
+
+The raw kernel UAPI count is `COMPUTE available_rings=0x07` (three ready ring structures), but the matching SGPU scheduler policy reserves queue 0 for the ACE dispatch tunnel and queue 3 for TMZ. The ordinary compute scheduler pool contains only physical queues 1 and 2.
+
+The public SM-A5560 Xclipse 530 Vulkan report independently exposes four graphics queues and **two compute-only queues**. This agrees with the SGPU source and is stronger evidence for the userspace queue-family shape than the raw count-derived UAPI mask.
+
+Therefore a future MGFX-specific RADV profile must not blindly expose three ordinary compute queues from `bitcount(0x07)`. It should expose two normal compute queues (while preserving the kernel's context-entity/scheduler mapping) and four graphics queues. This is a device-specific queue policy quirk, not a reason to alter generic AMDGPU behavior.
