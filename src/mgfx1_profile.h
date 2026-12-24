@@ -33,6 +33,10 @@ struct lileos_mgfx1_profile {
    uint32_t wavefront_size;
    uint32_t stock_vulkan_graphics_queues;
    uint32_t stock_vulkan_compute_queues;
+   uint32_t kernel_compute_ring_count;
+   uint32_t reserved_ace_queue;
+   uint32_t reserved_tmz_queue;
+   uint32_t ordinary_compute_scheduler_count;
    bool shader_isa_known;
 };
 
