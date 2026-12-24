@@ -5,6 +5,13 @@ on:
   push:
     branches:
       - mesa-independent-bootstrap
+    paths:
+      - .github/workflows/build-xclipse530.yml
+      - patches/mesa/**
+      - patches/radv/**
+      - meson.build
+      - meson.options
+      - tools/mesa/**
 
 permissions:
   contents: read
