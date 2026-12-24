@@ -66,3 +66,30 @@ They are not interchangeable identifiers and should not be collapsed into a sing
 - No Mesa family alias, GFX target mapping, or Vulkan feature enablement is justified by this identity audit alone.
 
 The implementation must retain `shader_isa_known=false` until independent instruction-level evidence and a working shader execution test are available.
+
+
+## Additional kernel-path findings
+
+The same Samsung source branch shows why the three identity layers must remain separate:
+
+- `drivers/gpu/drm/samsung/gpu/sgpu/nv.c` selects `CHIP_VANGOGH_LITE` as the ASIC implementation and computes the DRM family from `grbm_chip_rev`: generation 1 or 2 returns the internal `AMDGPU_FAMILY_MGFX`; generation 0 returns `AMDGPU_FAMILY_VGH`.
+- For generation 1, `nv.c` sets `external_rev_id=0x0A` for the MGFX1 path. The A55's `0x01300100` is generation 1.
+- `drivers/gpu/drm/samsung/gpu/sgpu/gfx_v10_0.c` uses the `gc_10_4_0` register definitions. For MGFX generations 1 and 2, its early initialization reads `mmCC_GC_SHADER_ARRAY_CONFIG` to determine WGP count rather than trusting the GPU-info firmware field.
+- The same file contains an explicit `AMDGPU_IS_MGFX1_MID_EVT0` workaround path that programs `mmGL2C_CTRL3` and `mmGL2C_CTRL4`. This is evidence of a distinct MGFX1_MID_EVT0 hardware path, not evidence that it is interchangeable with a retail Navi ASIC.
+- The Samsung UAPI header `include/uapi/drm/amdgpu_drm.h` lists family constants 144, 145, 146, then 148; it does not assign a public UAPI name to numeric 147. The kernel's internal `AMDGPU_FAMILY_MGFX` is what its family-selection code returns, while the user's live DRM query reports numeric 147. Some external userspace reports call that value XCLIPSE. Keep the raw numeric observation and internal kernel symbol explicit; do not assume the missing public UAPI constant supplies a Mesa ASIC target.
+
+These source paths are from Samsung's A55 kernel branch, not from another userspace Xclipse port. They are used as hardware evidence only; no source code is copied into this project.
+
+Additional source references:
+
+- [Samsung SGPU family selection in nv.c](https://github.com/exynos1480/android_kernel_samsung_a55x/blob/A556BXXUEDZE4/drivers/gpu/drm/samsung/gpu/sgpu/nv.c)
+- [Samsung SGPU GFX 10.0 initialization](https://github.com/exynos1480/android_kernel_samsung_a55x/blob/A556BXXUEDZE4/drivers/gpu/drm/samsung/gpu/sgpu/gfx_v10_0.c)
+- [Samsung AMDGPU DRM UAPI family values](https://github.com/exynos1480/android_kernel_samsung_a55x/blob/A556BXXUEDZE4/include/uapi/drm/amdgpu_drm.h)
+
+## Updated implementation constraints
+
+1. Preserve raw `family_id=147` as observed, but do not label it with a Mesa `CHIP_*` ASIC.
+2. Keep `CHIP_VANGOGH_LITE` as the kernel ASIC/firmware implementation label only.
+3. Model `MGFX1_MID_EVT0` as the exact silicon revision class derived from `chip_rev`.
+4. Use the Samsung kernel's WGP discovery and workaround paths as a checklist for an independent hardware description, not as permission to import register values into Mesa without validation.
+5. Continue to leave the compiler target unknown. The kernel's GC 10.4 register map and IP block version 10.0 do not, by themselves, prove ACO instruction-set compatibility.
