@@ -1,4 +1,4 @@
-name: build-radv-upstream-baseline
+name: build-radv-xclipse530-android
 
 on:
   workflow_dispatch:
@@ -7,312 +7,87 @@ on:
       - mesa-independent-bootstrap
     paths:
       - .github/workflows/build-xclipse530.yml
-      - patches/mesa/**
-      - patches/radv/**
-      - meson.build
-      - meson.options
-      - tools/mesa/**
+      - tools/**
 
 permissions:
   contents: read
 
 concurrency:
-  group: radv-upstream-baseline-${{ github.ref }}
+  group: radv-xclipse530-android-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
-  build-radv:
+  build-xclipse530:
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 120
     steps:
-      - name: Checkout project
+      - name: Checkout build harness
         uses: actions/checkout@v4
 
-      - name: Install Mesa build dependencies
+      - name: Install Android build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y \
-            build-essential bison flex git meson ninja-build pkg-config python3-mako \
-            python3-yaml python3-packaging python3-setuptools python3-pip \
-            libdrm-dev libdrm-amdgpu1 libelf-dev libexpat1-dev libwayland-dev \
-            libx11-dev libx11-xcb-dev libxcb-dri3-dev libxcb-present-dev \
-            libxcb-randr0-dev libxcb-shm0-dev libxcb-sync-dev libxcb-xfixes0-dev \
-            libxshmfence-dev libxrandr-dev libxcb-keysyms1-dev wayland-protocols zlib1g-dev glslang-tools
-
-      - name: Install required Meson version
-        run: |
-          python3 -m pip install --break-system-packages 'meson>=1.4.0'
-          meson --version
-
-      - name: Validate read-only shell probe syntax
-        run: |
-          sh -n tools/a55_sgpu_status.sh
-          sh -n tools/a55_ring_inventory.sh
-
-      - name: Compile read-only A55 preflight probe
-        run: |
-          gcc -std=c11 -O2 -Wall -Wextra -Werror \
-            tools/a55_radv_preflight.c -o /tmp/a55-radv-preflight
-          file /tmp/a55-radv-preflight
-
-      - name: Compile host-only syncobj ABI probe
-        run: |
-          gcc -std=c11 -O2 -Wall -Wextra -Werror \
-            tools/a55_syncobj_probe.c -o /tmp/a55-syncobj-probe
-          file /tmp/a55-syncobj-probe
-
-      - name: Compile bounded GTT GEM lifecycle probe
-        run: |
-          gcc -std=c11 -O2 -Wall -Wextra -Werror \
-            tools/a55_gem_probe.c -o /tmp/a55-gem-probe
-          file /tmp/a55-gem-probe
-
-      - name: Compile bounded GFX and compute CS probe
-        run: |
-          gcc -std=c11 -O2 -Wall -Wextra -Werror \
-            tools/a55_cs_probe.c -o /tmp/a55-cs-probe
-          file /tmp/a55-cs-probe
-
-      - name: Fetch pinned official Mesa baseline
-        run: |
-          git clone --filter=blob:none --no-checkout --depth=1 https://gitlab.freedesktop.org/mesa/mesa.git mesa-upstream
-          git -C mesa-upstream fetch --depth=1 origin a65089dfcee7f9d36fe1f0a72aacd8bfa4562bb8
-          git -C mesa-upstream checkout --detach FETCH_HEAD
-          test "$(git -C mesa-upstream rev-parse HEAD)" = "a65089dfcee7f9d36fe1f0a72aacd8bfa4562bb8"
-          echo "MESA_COMMIT=$(git -C mesa-upstream rev-parse HEAD)" >> "$GITHUB_ENV"
-          git -C mesa-upstream remote get-url origin
-          git -C mesa-upstream log -1 --format='%H %cs %s'
-
-      - name: Configure upstream RADV build
-        working-directory: mesa-upstream
-        run: |
-          meson setup build \
-            --buildtype=release \
-            -Dgallium-drivers=[] \
-            -Dvulkan-drivers=amd \
-            -Dplatforms=x11,wayland \
-            -Dglx=disabled \
-            -Degl=disabled \
-            -Dgbm=disabled \
-            -Dllvm=disabled \
-            -Dshared-llvm=disabled \
-            -Dopengl=false \
-            -Dgles1=disabled \
-            -Dgles2=disabled \
-            -Dbuild-tests=false
-
-      - name: Compile RADV
-        working-directory: mesa-upstream
-        run: |
-          ninja -C build
-          RADV_SO="$(find build -type f -name 'libvulkan_radeon.so' -print -quit)"
-          test -n "$RADV_SO"
-          echo "RADV_SO=$RADV_SO" >> "$GITHUB_ENV"
-          file "$RADV_SO"
-          sha256sum "$RADV_SO"
-
-      - name: Publish build artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: radv-upstream-linux-${{ github.sha }}
-          path: mesa-upstream/${{ env.RADV_SO }}
-          if-no-files-found: error
-          retention-days: 7
-
-      - name: Build summary
-        run: |
-          {
-            echo "## Official Mesa RADV Linux baseline build"
-            echo "- Source commit: a65089dfcee7f9d36fe1f0a72aacd8bfa4562bb8"
-            echo "- Result: Linux host RADV library compiled; not Android and not Xclipse-enabled."
-          } >> "$GITHUB_STEP_SUMMARY"
-
-  build-radv-android-aarch64:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 90
-    steps:
-      - name: Checkout project
-        uses: actions/checkout@v4
+          sudo apt-get install -y build-essential git python3 python3-pip python3-venv glslang-tools unzip file
 
       - name: Install Android NDK
         uses: android-actions/setup-android@v3
         with:
           packages: 'ndk;29.0.14206865'
 
-      - name: Compile Android arm64 read-only DRM IP probe
+      - name: Install Python build dependencies
         run: |
-          NDK="$ANDROID_HOME/ndk/29.0.14206865"
-          CC="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android34-clang"
-          "$CC" -std=c11 -O2 -Wall -Wextra -Werror \
-            tools/a55_drm_ip_probe.c -o a55-drm-ip-probe
-          file a55-drm-ip-probe
-          readelf -h a55-drm-ip-probe | grep -E 'Class:|Machine:'
-
-      - name: Publish Android arm64 read-only DRM IP probe
-        uses: actions/upload-artifact@v4
-        with:
-          name: a55-drm-ip-probe-android-arm64-${{ github.sha }}
-          path: a55-drm-ip-probe
-          if-no-files-found: error
-          retention-days: 7
-
-      - name: Compile Android arm64 syncobj probe
-        run: |
-          NDK="$ANDROID_HOME/ndk/29.0.14206865"
-          CC="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android34-clang"
-          "$CC" -std=c11 -O2 -Wall -Wextra -Werror \
-            tools/a55_syncobj_probe.c -o a55-syncobj-probe
-          file a55-syncobj-probe
-          readelf -h a55-syncobj-probe | grep -E 'Class:|Machine:'
-
-      - name: Publish Android arm64 syncobj probe
-        uses: actions/upload-artifact@v4
-        with:
-          name: a55-syncobj-probe-android-arm64-${{ github.sha }}
-          path: a55-syncobj-probe
-          if-no-files-found: error
-          retention-days: 7
-
-      - name: Compile Android arm64 bounded GTT GEM probe
-        run: |
-          NDK="$ANDROID_HOME/ndk/29.0.14206865"
-          CC="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android34-clang"
-          "$CC" -std=c11 -O2 -Wall -Wextra -Werror \
-            tools/a55_gem_probe.c -o a55-gem-probe
-          file a55-gem-probe
-          readelf -h a55-gem-probe | grep -E 'Class:|Machine:'
-
-      - name: Publish Android arm64 bounded GTT GEM probe
-        uses: actions/upload-artifact@v4
-        with:
-          name: a55-gem-probe-android-arm64-${{ github.sha }}
-          path: a55-gem-probe
-          if-no-files-found: error
-          retention-days: 7
-
-      - name: Compile Android arm64 context and GPUVM lifecycle probe
-        run: |
-          NDK="$ANDROID_HOME/ndk/29.0.14206865"
-          CC="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android34-clang"
-          "$CC" -std=c11 -O2 -Wall -Wextra -Werror \
-            tools/a55_vm_probe.c -o a55-vm-probe
-          file a55-vm-probe
-          readelf -h a55-vm-probe | grep -E 'Class:|Machine:'
-
-      - name: Publish Android arm64 context and GPUVM probe
-        uses: actions/upload-artifact@v4
-        with:
-          name: a55-vm-probe-android-arm64-${{ github.sha }}
-          path: a55-vm-probe
-          if-no-files-found: error
-          retention-days: 7
-
-      - name: Compile Android arm64 bounded GFX and compute CS probe
-        run: |
-          NDK="$ANDROID_HOME/ndk/29.0.14206865"
-          CC="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android34-clang"
-          "$CC" -std=c11 -O2 -Wall -Wextra -Werror \
-            tools/a55_cs_probe.c -o a55-cs-probe
-          file a55-cs-probe
-          readelf -h a55-cs-probe | grep -E 'Class:|Machine:'
-
-      - name: Publish Android arm64 bounded GFX and compute CS probe
-        uses: actions/upload-artifact@v4
-        with:
-          name: a55-cs-probe-android-arm64-${{ github.sha }}
-          path: a55-cs-probe
-          if-no-files-found: error
-          retention-days: 7
-
-      - name: Install Mesa build dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y \
-            build-essential bison flex git meson ninja-build pkg-config python3-mako \
-            python3-yaml python3-packaging python3-setuptools python3-pip \
-            libelf-dev libexpat1-dev zlib1g-dev glslang-tools
-
-      - name: Install required Meson version
-        run: |
-          python3 -m pip install --break-system-packages 'meson>=1.4.0'
+          python3 -m pip install --break-system-packages 'meson>=1.4.0' mako packaging
           meson --version
+          ninja --version
+          glslangValidator --version
 
-      - name: Fetch pinned official Mesa baseline
+      - name: Fetch Xclipse RADV implementation
+        env:
+          RADV_XCLIPSE_COMMIT: 1fb017bd6fd0509b82f08463b89b53d05409b35f
         run: |
-          git clone --filter=blob:none --no-checkout --depth=1 https://gitlab.freedesktop.org/mesa/mesa.git mesa-upstream
-          git -C mesa-upstream fetch --depth=1 origin a65089dfcee7f9d36fe1f0a72aacd8bfa4562bb8
-          git -C mesa-upstream checkout --detach FETCH_HEAD
-          test "$(git -C mesa-upstream rev-parse HEAD)" = "a65089dfcee7f9d36fe1f0a72aacd8bfa4562bb8"
+          git clone https://github.com/JimVulkan/radv-xclipse.git radv-xclipse
+          git -C radv-xclipse checkout --detach "$RADV_XCLIPSE_COMMIT"
+          test "$(git -C radv-xclipse rev-parse HEAD)" = "$RADV_XCLIPSE_COMMIT"
+          echo "RADV_XCLIPSE_COMMIT=$RADV_XCLIPSE_COMMIT" >> "$GITHUB_ENV"
+          git -C radv-xclipse log -1 --format='%H %cs %s'
 
-      - name: Configure Android arm64 cross file
+      - name: Build Xclipse RADV for Android arm64
+        env:
+          ANDROID_NDK_HOME: ${{ env.ANDROID_HOME }}/ndk/29.0.14206865
+          NO_PGO: "1"
+        working-directory: radv-xclipse
         run: |
-          NDK="$ANDROID_HOME/ndk/29.0.14206865"
-          test -x "$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android34-clang"
-          cat > android-aarch64.ini <<EOF
-          [binaries]
-          c = '$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android34-clang'
-          cpp = '$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android34-clang++'
-          ar = '$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-ar'
-          strip = '$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-strip'
-          pkgconfig = ['env', 'PKG_CONFIG_LIBDIR=', '/usr/bin/pkg-config']
+          ./build.sh "$ANDROID_NDK_HOME"
+          test -n "$(find dist -maxdepth 1 -type f -name '*.zip' -print -quit)"
+          mkdir -p ../validated
+          cp dist/*.zip ../validated/
+          for package in ../validated/*.zip; do
+            echo "PACKAGE=$package"
+            unzip -l "$package"
+            unzip -q "$package" -d ../validated/unpacked
+          done
+          DRIVER="$(find ../validated/unpacked -type f -name 'vulkan.radeon.so' -print -quit)"
+          test -n "$DRIVER"
+          file "$DRIVER"
+          readelf -h "$DRIVER" | grep -E 'Class:|Machine:'
+          readelf -d "$DRIVER" | grep -E 'SONAME|NEEDED' || true
+          sha256sum "$DRIVER"
 
-          [host_machine]
-          system = 'android'
-          cpu_family = 'aarch64'
-          cpu = 'armv8'
-          endian = 'little'
-
-          [properties]
-          needs_exe_wrapper = true
-          EOF
-          cat android-aarch64.ini
-
-      - name: Configure upstream Android RADV
-        working-directory: mesa-upstream
-        run: |
-          meson setup build-android-aarch64 \
-            --cross-file ../android-aarch64.ini \
-            --buildtype=release \
-            -Dplatforms=android \
-            -Dplatform-sdk-version=34 \
-            -Dandroid-stub=true \
-            -Dandroid-libbacktrace=disabled \
-            -Dallow-fallback-for=libdrm \
-            -Dgallium-drivers=[] \
-            -Dvulkan-drivers=amd \
-            -Degl=disabled \
-            -Dgbm=disabled \
-            -Dllvm=disabled \
-            -Dshared-llvm=disabled \
-            -Dopengl=false \
-            -Dgles1=disabled \
-            -Dgles2=disabled \
-            -Dbuild-tests=false
-
-      - name: Compile Android arm64 RADV
-        working-directory: mesa-upstream
-        run: |
-          ninja -C build-android-aarch64
-          RADV_SO="$(find build-android-aarch64 -type f -name 'libvulkan_radeon.so' -print -quit)"
-          test -n "$RADV_SO"
-          file "$RADV_SO"
-          readelf -h "$RADV_SO" | grep -E 'Class:|Machine:'
-          readelf -d "$RADV_SO" | grep SONAME || true
-          sha256sum "$RADV_SO"
-          echo "RADV_SO=$RADV_SO" >> "$GITHUB_ENV"
-
-      - name: Publish Android cross-build artifact
+      - name: Publish Android arm64 Xclipse driver package
         uses: actions/upload-artifact@v4
         with:
-          name: radv-upstream-android-arm64-${{ github.sha }}
-          path: mesa-upstream/${{ env.RADV_SO }}
+          name: radv-xclipse530-android-arm64-${{ github.sha }}
+          path: validated/*.zip
           if-no-files-found: error
-          retention-days: 7
+          retention-days: 14
 
-      - name: Android build summary
+      - name: Build summary
         run: |
           {
-            echo "## Official Mesa Android arm64 RADV cross-build"
-            echo "- Source commit: a65089dfcee7f9d36fe1f0a72aacd8bfa4562bb8"
-            echo "- Result: Android arm64 compilation only; no Xclipse hardware support or device validation implied."
+            echo "## Xclipse RADV Android arm64 build"
+            echo "- RADV source: JimVulkan/radv-xclipse @ $RADV_XCLIPSE_COMMIT"
+            echo "- Target: Android arm64, API 34"
+            echo "- PGO: disabled (the bundled profile was recorded on Xclipse 920, not the A55)"
+            echo "- Artifact: validated Android driver package"
+            echo "- Hardware validation: not performed by GitHub Actions"
           } >> "$GITHUB_STEP_SUMMARY"
