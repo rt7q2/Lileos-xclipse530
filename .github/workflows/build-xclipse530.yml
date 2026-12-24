@@ -40,7 +40,8 @@ jobs:
           mv dist/*.zip out/radv-xclipse530-perf.zip
       - name: Build VRS 2x2 driver
         run: |
-          git apply /tmp/2.patch
+          git apply --check /tmp/1.patch
+          git apply /tmp/1.patch
           sed -i "s/'Lileos Xclipse530 (/'Lileos Xclipse530 VRS2x2 (/" android/package.py
           ./build.sh "${{ steps.ndk.outputs.ndk-path }}"
           mv dist/*.zip out/radv-xclipse530-perf-vrs.zip
