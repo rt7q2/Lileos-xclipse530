@@ -239,11 +239,17 @@ The source boundary remains unchanged: implementation work must come from the of
 
 A read-only review of the Mesa source snapshot mirrored from the official Mesa GitLab repository found two independent upstream blockers. This is source inspection only; no third-party Xclipse implementation was used.
 
-### Blocker 1: kernel DRM version floor
+### Blocker 1: DRM version floor — corrected for the pinned baseline
 
-In `src/amd/common/ac_gpu_info.c`, `ac_query_gpu_info()` rejects the device when `info->drm_minor < AC_AMDGPU_DRM_MINOR`, before it proceeds with normal GPU information discovery. The inspected Mesa 26.3 source baseline defines `AC_AMDGPU_DRM_MINOR` as 59 (DRM 3.59; kernel 6.11.2+). The A55 reports DRM 3.42.0 on kernel 6.1.162-android14-11.
+The earlier statement that the pinned `a65089dfcee7f9d36fe1f0a72aacd8bfa4562bb8` baseline requires DRM 3.59 was incorrect. Inspection of that exact official Mesa source shows:
 
-Therefore, this phone is below the inspected upstream Mesa 26.3 AMDGPU kernel-interface floor by 17 DRM minor revisions. A successful `DRM_IOCTL_AMDGPU_INFO(DEV_INFO)` does not bypass this separate version gate. Lowering the check without proving the missing UAPI and synchronization semantics would be unsafe and is not an acceptable compatibility fix.
+- `ac_query_gpu_info()` rejects only when `info->drm_minor < 42`.
+- Immediately after that gate it requires a non-null syncobj wait provider.
+- The user's A55 reports DRM 3.42.0 and the read-only DRM capability probe reports `SYNCOBJ=1` and `SYNCOBJ_TIMELINE=1`.
+
+Therefore the device meets the pinned baseline's numeric DRM floor exactly, and the kernel advertises the necessary syncobj capability. This does **not** yet prove that Mesa's actual selected sync provider binds a working wait callback, nor that all later ioctls used during RADV initialization are implemented.
+
+The 3.59 floor belongs to a newer Mesa 26.3 source baseline, not the pinned `a65089...` revision. Keep the baselines separate: do not impose the newer floor on the pinned commit, and do not assume that meeting 3.42 makes newer Mesa versions compatible.
 
 ### Blocker 2: Xclipse family is not identified by this upstream source snapshot
 
@@ -288,7 +294,7 @@ This changes the bring-up strategy: compare pinned official Mesa revisions and s
 The older 3.42 source evidence is visible in this Mesa source snapshot:
 - https://chromium.googlesource.com/external/gitlab.freedesktop.org/mesa/mesa/+/a65089dfcee7f9d36fe1f0a72aacd8bfa4562bb8/src/amd/common/ac_gpu_info.c
 
-The latest 26.3 release notes explicitly state the 3.59 / Linux 6.11.2+ requirement:
+The newer Mesa 26.3 release notes explicitly state the 3.59 / Linux 6.11.2+ requirement:
 - https://docs.mesa3d.org/relnotes/26.3.0.html
 
 Next source-audit items after the IP probe:
@@ -416,3 +422,18 @@ The next valid implementation stage is a separate MGFX1 hardware description and
 
 - Proven: A55 DRM 3.42 AMDGPU-compatible query/submit surface, graphics and compute queue submission, syncobj operations, GPUVA/GEM probes, and stock Vulkan device properties.
 - Not proven: ACO-compatible shader ISA, shader execution, RADV device initialization, memory/image layout compatibility, or Vulkan correctness.
+
+
+## Corrected source-gate status after extended preflight (2026-12-24)
+
+The exact pinned Mesa commit `a65089dfcee7f9d36fe1f0a72aacd8bfa4562bb8` has a DRM 3.42 floor, not 3.59. The A55 therefore passes that numeric gate exactly. Its read-only probes also now show basic and timeline syncobj capabilities, the GFX/COMPUTE IP counts, firmware queries, memory query, address-range fields, and cached GB address configuration all return successfully.
+
+The remaining source-level obstacles are not the 3.42 floor:
+1. **Family discovery:** kernel family 147 is not the pinned Mesa VGH family 144 and has no matching case.
+2. **IP normalization:** the pinned source rewrites GFX/COMPUTE minor to 3 only for listed known families; family 147 is not among them, so the raw 10.0 values remain.
+3. **GFX classification:** pinned Mesa has no accepted GFX 10.0 shader level; a new MGFX-specific mapping needs evidence before implementation.
+4. **PCI identity:** the A55 is a platform SGPU device, not an ordinary PCI AMD GPU. Verify whether the exact pinned Android RADV initialization path permits missing PCI bus information; do not invent PCI identifiers.
+5. **Memory semantics:** the kernel reports `IDS_FLAGS=0xC` (Fusion bit clear) alongside zero VRAM and 5.41 GiB GTT. Pinned Mesa derives `has_dedicated_vram` from the Fusion bit, so this combination needs careful validation against RADV's memory-heap setup and Samsung's kernel BO placement semantics. Do not fabricate VRAM or force the Fusion bit.
+6. **Compiler model:** kernel `WAVEFRONT_SIZE=32` conflicts with the stock Vulkan driver's reported wavefront size 64. Both are retained as observations; neither alone authorizes selecting ACO wave32 or wave64.
+
+This replaces the earlier mistaken conclusion that the pinned baseline is blocked by DRM minor 59. The numeric DRM floor is met; family/IP/compiler and memory/PCI integration remain unresolved.
