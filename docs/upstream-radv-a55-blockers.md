@@ -17,11 +17,13 @@ This is a source-level audit, not a compatibility patch.
 
 The lifecycle results are recorded separately in `a55-gem-probe.md` and `a55-vm-probe.md`. The syncobj result is host synchronization evidence only: it does not establish GPU fence signaling, queue submission, or command completion.
 
-## Important unresolved evidence conflict: queue masks
+## Queue discovery and command-submission evidence
 
-The previous discovery notes contain inconsistent ring-mask records: one record lists GFX/COMPUTE masks as `0x0f/0x07`, while another records both as zero. Do not use either value as a confirmed hardware fact until the phone is queried again and the raw output is archived.
+The apparent ring-mask conflict is resolved by the archived read-only preflight and the exact Samsung SGPU source audit: GFX reports `available_rings=0x0f`, COMPUTE reports `0x07`. The SGPU scheduler source explains the three-bit compute count: queue 0 is the ACE dispatch tunnel, queue 3 is reserved for TMZ, and ordinary compute scheduling uses queues 1 and 2. Do not interpret the mask as three ordinary compute queues.
 
-This matters directly: the pinned Mesa code counts an IP as available only when its `available_rings` is nonzero (unless user queues are enabled). It then rejects initialization if both GFX and COMPUTE queue counts are zero. Successful context creation and host syncobj operations do not resolve this: neither is queue discovery or GPU submission.
+The bounded userspace CS probe has also been run on the handset: GFX and normal-priority COMPUTE submissions both completed, their fences were waited, and the mapped GTT writeback sentinel was verified. This is materially stronger than GEM/VM/context/syncobj lifecycle tests. It proves a bounded raw packet submission path through Samsung SGPU, but it does not prove RADV winsys compatibility, shader execution, or ACO code generation.
+
+The exact packet used by the probe is a 32-byte `PACKET3_WRITE_DATA` memory write matching the form used by Samsung's own ring self-test. It is not a shader dispatch and must not be presented as one.
 
 ## Pinned Mesa source findings
 
