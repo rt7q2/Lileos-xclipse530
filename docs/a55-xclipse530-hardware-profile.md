@@ -87,3 +87,66 @@ The preflight classifier now recognizes only the observed tuple `device_id=0x73a
 ## Shader bring-up boundary
 
 The successful GFX and COMPUTE memory-writeback probes do not execute shaders. A future shader execution test must separately establish the compiler target, shader program setup, and expected output. Do not infer these from the kernel's IP version or from a successful command submission.
+
+
+## Extended read-only RADV preflight (2026-12-24)
+
+The user ran `tools/a55_radv_preflight.c` as root on `/dev/dri/renderD128`. The full output identifies the exact SGPU tuple again and adds the following observations:
+
+```text
+FAMILY_ID=147
+IDS_FLAGS=0x000000000000000c
+IS_FUSION=0
+IS_PREEMPTION=0
+IS_TMZ=1
+NUM_HW_GFX_CONTEXTS=8
+MGFX_VARIANT=MGFX1_MID_EVT0
+XCLIPSE_MODEL=530
+XCLIPSE_CODENAME=TITAN
+SHADER_ENGINES=1
+SHADER_ARRAYS_PER_ENGINE=1
+ACTIVE_CU_COUNT=2
+CU_PER_SHADER_ARRAY=2
+WAVEFRONT_SIZE=32
+VGPRS_PER_SHADER_ENGINE=1024
+TCC_BLOCKS=1
+RB_PIPES=1
+RB_MASK=0x00000001
+GART_PAGE_SIZE=4096
+PTE_FRAGMENT_SIZE=2097152
+VA_ALIGNMENT=4096
+VA_OFFSET=0x8000000
+VA_MAX=0x800000000000
+HIGH_VA_OFFSET=0xffff800000000000
+HIGH_VA_MAX=0xfffffffff8000000
+ACCEL_WORKING=1
+ADDRESS32_HI=0xffff8000
+LIBDRM_GB_ADDR_CONFIG=0x00000142
+FW_GFX_ME=0x00000004
+FW_GFX_PFP=0x00000003
+FW_GFX_MEC=0x00000002
+VRAM_TOTAL=0
+VRAM_CPU_VISIBLE=0
+GTT_TOTAL=5810323456
+GTT_USAGE=557838336
+```
+
+### Interpretation and limits
+
+- `IDS_FLAGS=0xC` advertises the kernel's TMZ and conformant-trunc-coordinate bits under the Linux AMDGPU UAPI definitions. It does not prove the full set of TMZ allocation/encryption semantics is usable by RADV.
+- The `ADDRESS32_HI` value printed by this probe is a userspace calculation from the returned low/high VA limits, matching the libdrm address32-high derivation. It is not an independent `AMDGPU_INFO` query.
+- `LIBDRM_GB_ADDR_CONFIG` is obtained through the kernel's whitelisted `AMDGPU_INFO_READ_MMR_REG` path for register offset `0x263e`. Samsung's kernel returns its cached `gb_addr_config` value for this path; this is not a general permission to read arbitrary GPU registers.
+- The memory query reports no dedicated VRAM or CPU-visible VRAM heap, and a 5.41 GiB GTT heap. This is consistent with a unified/system-memory configuration, but the exact heap-placement behavior must be checked against the pinned Mesa/RADV memory initialization path before any memory heap is exposed.
+- Kernel-reported `WAVEFRONT_SIZE=32` conflicts with the live stock Vulkan shader-core properties previously recorded in this document, which reported a 64-wide wavefront and subgroup size 64 (with subgroup-size-control range 32–64). Do not resolve this discrepancy by choosing one source: these values may describe different hardware layers or semantics, and need a compiler-facing ISA confirmation. In particular, this preflight field is not enough to select ACO wave mode.
+- The profile reports one RB pipe and one TCC block. These are raw kernel fields, not a complete graphics/tiling configuration.
+
+### Next source-level gate
+
+The next code review must trace how the pinned Mesa commit handles:
+1. family 147 during ASIC identification;
+2. DRM minor 42 versus its minimum supported minor;
+3. raw GFX/COMPUTE 10.0 normalization and gfx-level classification;
+4. zero VRAM with nonzero GTT in `ac_gpu_info.c` and RADV memory heap construction;
+5. TMZ flags and the Samsung cached GB address configuration.
+
+No family alias, GFX version rewrite, VRAM fabrication, or compiler-target selection is permitted until each path is backed by hardware-specific evidence and tests.
