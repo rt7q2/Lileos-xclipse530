@@ -55,4 +55,12 @@ Keep family 147/MGFX as an explicit unrecognized family in the pinned RADV basel
 - public Vulkan shader-core properties;
 - official AMD RDNA ISA documentation and ACO's GFX10.3 instruction model.
 
-Only then should a local experimental MGFX profile select a GFX10.x compiler target. A successful no-shader CS writeback test is a prerequisite for this work, not proof of shader compatibility.
+Only then should a local experimental MGFX profile select a GFX10.x compiler target. The no-shader CS writeback prerequisite passed on the user's SM-A556E (see [first CS probe](a55-first-cs-probe.md)); it is not proof of shader compatibility.
+
+## Conflicting architecture labels
+
+Third-party descriptions disagree: some call Xclipse 530 RDNA 2, while the CPU/GPU architecture catalog calls it RDNA 3 based. Neither label is sufficient to select an ACO ISA target. Samsung's public product description only establishes the broader AMD RDNA lineage. Keep the exact target unverified.
+
+Sources: https://www.notebookcheck.net/Samsung-Xclipse-530-Benchmarks-and-Specs.831257.0.html and https://github.com/azhirnov/cpu-gpu-arch/blob/main/gpu/Samsung-Xclipse.md . AMD's RDNA 1.0 ISA document describes wave32 and wave64 for AMD RDNA, but is not an Xclipse 530 ISA specification: https://www.amd.com/content/dam/amd/en/documents/radeon-tech-docs/instruction-set-architectures/rdna-shader-instruction-set-architecture.pdf .
+
+Next implementation milestone: separate a device-specific discovery profile from compiler target selection. Do not silently map family 147 to VGH or expose an unverified shader target. The on-device CS writeback result establishes submission only.
