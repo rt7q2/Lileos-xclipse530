@@ -9,6 +9,7 @@ on:
       - tools/a55_cs_probe.c
       - tools/a55_radv_preflight.c
       - tools/a55_vulkan_profile.c
+      - tools/a55_vulkan_compute_probe.c
       - src/mgfx1_profile.c
       - src/mgfx1_profile.h
       - tests/test_mgfx1_profile.c
@@ -56,14 +57,18 @@ jobs:
             tools/a55_radv_preflight.c -o a55-radv-preflight
           "$CC" -std=c11 -O2 -Wall -Wextra -Werror \
             tools/a55_vulkan_profile.c -ldl -o a55-vulkan-profile
+          "$CC" -std=c11 -O2 -Wall -Wextra -Werror \
+            tools/a55_vulkan_compute_probe.c -lvulkan -o a55-vulkan-compute-probe
           file a55-radv-preflight
           file a55-cs-probe
           file a55-vulkan-profile
+          file a55-vulkan-compute-probe
           "$CC" -std=c11 -O2 -Wall -Wextra -Werror -Isrc \
             src/mgfx1_profile.c tests/test_mgfx1_profile.c -o test-mgfx1-profile
           file test-mgfx1-profile
           readelf -h test-mgfx1-profile | grep -E 'Class:|Machine:'
           readelf -h a55-vulkan-profile | grep -E 'Class:|Machine:'
+          readelf -h a55-vulkan-compute-probe | grep -E 'Class:|Machine:'
           readelf -h a55-cs-probe | grep -E 'Class:|Machine:'
       - name: Publish Android arm64 probe
         uses: actions/upload-artifact@v4
@@ -73,6 +78,7 @@ jobs:
             a55-cs-probe
             a55-radv-preflight
             a55-vulkan-profile
+            a55-vulkan-compute-probe
           if-no-files-found: error
           retention-days: 7
 
