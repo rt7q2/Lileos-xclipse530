@@ -13,6 +13,20 @@ https://semiconductor.samsung.com/processor/mobile-processor/exynos-1480/
 
 Some third-party launch-era articles label Xclipse 530 RDNA 2, but this is not an official ISA disclosure. The project must not convert that marketing-level claim into a hardcoded `GFX10_3` compiler target without further evidence.
 
+## Live A556E Vulkan profile (2026-12-24)
+
+The user ran the read-only `a55-vulkan-profile` probe on the target SM-A556E. The installed Samsung proprietary Vulkan driver reported:
+
+- Device: `Samsung Xclipse 530`; vendor ID `0x144d`; Vulkan deviceID field `0x01300100` (this is not the SGPU DRM device ID `0x73a0`).
+- Vulkan API `1.3.304`; Samsung proprietary driver `25.3.21`, git hash `df95828232`; driver ID `21`; conformance `1.4.1.1`.
+- AMD shader-core properties: 1 shader engine, 1 shader array/engine, 2 CUs/array, 2 SIMDs/CU, 16 resident wavefronts/SIMD.
+- Wavefront size `64`; 2048 SGPRs/SIMD; 1024 VGPRs/SIMD; SGPR allocation granularity 128 and VGPR granularity 16.
+- Subgroup size `64`, with subgroup-size-control range 32–64. Required subgroup-size stages: `0x20`.
+- Two queue families: family 0 has 4 queues and flags `0x1f`; family 1 has 2 queues and flags `0x1e`.
+- The probe only queried Vulkan properties. It did not create a logical device, compile or execute a shader, or test RADV.
+
+This live A556E result resolves the earlier wave-size uncertainty at the Vulkan-property level: the proprietary driver reports a 64-wide hardware wavefront and a 64 subgroup for this query, while permitting subgroup sizes from 32 to 64. It does **not** establish that ACO can safely emit either wave mode for MGFX1, nor does it identify an AMD GFX target. The public SM-A5560 report is corroborative, not needed to establish these live properties.
+
 ## Public Vulkan observation (corroborative, not this handset's live result)
 
 Vulkan Hardware Database report 35046 is for **SM-A5560**, not the user's SM-A556E. It was submitted on 2024-12-05 with Android 14 and Samsung proprietary driver 2.0.0 (revision `74ec410b4d`). It reports:
