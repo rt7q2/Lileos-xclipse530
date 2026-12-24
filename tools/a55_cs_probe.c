@@ -556,7 +556,7 @@ int main(int argc, char **argv)
         return 2;
     }
     printf("DEVICE=%s\nOPEN=PASS\n", path);
-    report_drm_driver(fd);\n
+    report_drm_driver(fd);
     if (verify_target_device(fd) < 0) {
         close(fd);
         puts("GPU_SUBMISSION=NOT_ATTEMPTED");
