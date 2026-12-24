@@ -64,8 +64,8 @@ Read-only discovery is now good enough to move beyond basic probing, but it does
 1. **Register map:** Samsung's source tree contains generic and M1-specific GC 10.4.0 offset/mask headers, and the definitions differ materially. But the inspected active A55 SGPU sources (`nv.c`, `vangogh_lite_reg_init.c`, `vangogh_lite_gc.c`) include the non-suffixed generic headers; the SGPU Makefile's include path resolves those names to the generic files. The presence of `_m1` variants does not prove they are used by this kernel build. Resolve the exact build/header selection before implementing any userspace register map. See [the vendor-kernel profile audit](a55-samsung-kernel-profile.md).
 2. **Submission semantics:** ring masks and syncobj capability bits do not prove that context creation, IB submission, fence wait, timeline wait, or sync-file export behave as RADV expects.
 3. **Memory/tiling:** GTT-only heap reporting is known, but allocation flags, cache policy, VA mapping, tiling/swizzle, DCC/CMASK/HTILE, and Android gralloc interop still require implementation-level validation.
-4. **Compiler:** ACO's shader encoding and register programming must match the actual MGFX1 shader core. The GFX10.3 command path and GFX11 shader-core selection cannot be collapsed into one enum without validating all affected code paths.
-5. **Baseline:** the current CI builds an official Mesa Linux x86-64 baseline. It is not yet an Android ARM64 driver and is not installable on the A55.
+4. **Compiler:** ACO's shader encoding and register programming must match the actual MGFX1 shader core. The public port's split between GFX10.3 command compatibility and GFX11 shader-core handling is an external empirical reference only. Lileos has not adopted that mapping; it must be independently checked against the Samsung Vangogh Lite path and the official Mesa compiler before any code change.
+5. **Baseline:** CI now builds official Mesa upstream RADV for both Linux x86-64 and Android ARM64. Neither build includes the independent Xclipse 530 hardware support; neither is installable as an A55 driver.
 
 ## Engineering decision
 
