@@ -14,6 +14,45 @@
    } \
 } while (0)
 
+static void dump_shader_disassembly(VkDevice device, VkPipeline pipeline)
+{
+   PFN_vkGetShaderInfoAMD get_shader_info =
+      (PFN_vkGetShaderInfoAMD)vkGetDeviceProcAddr(device, "vkGetShaderInfoAMD");
+   if (!get_shader_info) {
+      puts("AMD_SHADER_INFO_PROC=UNAVAILABLE");
+      return;
+   }
+
+   size_t size = 0;
+   VkResult result = get_shader_info(device, pipeline,
+      VK_SHADER_STAGE_COMPUTE_BIT, VK_SHADER_INFO_TYPE_DISASSEMBLY_AMD,
+      &size, NULL);
+   if (result != VK_SUCCESS || size == 0 || size > 4u * 1024u * 1024u) {
+      printf("AMD_SHADER_DISASSEMBLY=UNAVAILABLE result=%d size=%zu\\n",
+             (int)result, size);
+      return;
+   }
+
+   char *text = calloc(size + 1, 1);
+   if (!text) {
+      puts("AMD_SHADER_DISASSEMBLY=ALLOC_FAIL");
+      return;
+   }
+   result = get_shader_info(device, pipeline,
+      VK_SHADER_STAGE_COMPUTE_BIT, VK_SHADER_INFO_TYPE_DISASSEMBLY_AMD,
+      &size, text);
+   if (result == VK_SUCCESS || result == VK_INCOMPLETE) {
+      text[size < 4u * 1024u * 1024u ? size : 4u * 1024u * 1024u] = '\\0';
+      puts("AMD_SHADER_DISASSEMBLY_BEGIN");
+      fputs(text, stdout);
+      if (size && text[size - 1] != '\\n') putchar('\\n');
+      puts("AMD_SHADER_DISASSEMBLY_END");
+   } else {
+      printf("AMD_SHADER_DISASSEMBLY=FAIL result=%d\\n", (int)result);
+   }
+   free(text);
+}
+
 static const uint32_t compute_spv[] = {
    0x07230203, 0x00010300, 0, 14, 0,
    0x00020011, 1,                         /* OpCapability Shader */
@@ -131,10 +170,32 @@ int main(void)
       .queueCount = 1,
       .pQueuePriorities = &priority,
    };
+   uint32_t device_extension_count = 0;
+   VK_CHECK(vkEnumerateDeviceExtensionProperties(physical, NULL,
+                                                 &device_extension_count, NULL));
+   VkExtensionProperties *device_extensions =
+      calloc(device_extension_count ? device_extension_count : 1,
+             sizeof(*device_extensions));
+   if (!device_extensions)
+      goto cleanup;
+   VK_CHECK(vkEnumerateDeviceExtensionProperties(physical, NULL,
+                                                 &device_extension_count,
+                                                 device_extensions));
+   int has_amd_shader_info = 0;
+   for (uint32_t i = 0; i < device_extension_count; ++i)
+      if (strcmp(device_extensions[i].extensionName,
+                 VK_AMD_SHADER_INFO_EXTENSION_NAME) == 0)
+         has_amd_shader_info = 1;
+   free(device_extensions);
+   printf("EXT_AMD_SHADER_INFO=%s\\n", has_amd_shader_info ? "YES" : "NO");
+
+   const char *enabled_extensions[] = { VK_AMD_SHADER_INFO_EXTENSION_NAME };
    VkDeviceCreateInfo device_info = {
       .sType = VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO,
       .queueCreateInfoCount = 1,
       .pQueueCreateInfos = &queue_info,
+      .enabledExtensionCount = has_amd_shader_info ? 1u : 0u,
+      .ppEnabledExtensionNames = has_amd_shader_info ? enabled_extensions : NULL,
    };
    VK_CHECK(vkCreateDevice(physical, &device_info, NULL, &device));
    vkGetDeviceQueue(device, queue_family, 0, &queue);
@@ -247,6 +308,8 @@ int main(void)
    };
    VK_CHECK(vkCreateComputePipelines(device, VK_NULL_HANDLE, 1, &pipeline_info,
                                      NULL, &pipeline));
+   if (has_amd_shader_info)
+      dump_shader_disassembly(device, pipeline);
 
    VkCommandPoolCreateInfo command_pool_info = {
       .sType = VK_STRUCTURE_TYPE_COMMAND_POOL_CREATE_INFO,
