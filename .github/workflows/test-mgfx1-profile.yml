@@ -1,0 +1,34 @@
+name: test-mgfx1-profile
+
+on:
+  push:
+    branches:
+      - mesa-independent-bootstrap
+    paths:
+      - src/a55/mgfx1_profile.c
+      - src/a55/mgfx1_profile.h
+      - tests/test_mgfx1_profile.c
+      - .github/workflows/test-mgfx1-profile.yml
+  pull_request:
+    paths:
+      - src/a55/mgfx1_profile.c
+      - src/a55/mgfx1_profile.h
+      - tests/test_mgfx1_profile.c
+      - .github/workflows/test-mgfx1-profile.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile with strict warnings
+        run: |
+          cc -std=c11 -O2 -Wall -Wextra -Werror -pedantic \
+            src/a55/mgfx1_profile.c tests/test_mgfx1_profile.c \
+            -o /tmp/test-mgfx1-profile
+      - name: Run identity tests
+        run: /tmp/test-mgfx1-profile
