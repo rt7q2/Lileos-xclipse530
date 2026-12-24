@@ -10,7 +10,7 @@ It does **not** create a Vulkan device or queue, allocate GPU memory, compile sh
 
 The A55's SGPU UAPI reports family 147, chip revision `0x01300100`, and GFX/COMPUTE IP 10.0. Those values are sufficient to identify the MGFX1_MID EVT0 device and validate command submission, but they do not identify the shader ISA or ACO target.
 
-The stock Vulkan driver's shader-core properties provide an exact-device cross-check for:
+The stock Vulkan driver's shader-core properties provide an exact-device cross-check for (particularly important because of the 32-versus-64 wavefront discrepancy above):
 - shader engines and shader arrays;
 - compute units and SIMDs;
 - wavefront size and waves per SIMD;
