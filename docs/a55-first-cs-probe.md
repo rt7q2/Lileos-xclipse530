@@ -57,3 +57,7 @@ su -c "$HOME/a55-cs-probe /dev/dri/renderD128"
 ```
 
 Do not run this probe on another GPU or a different driver. It is specific to the A55 SGPU UAPI path and the source-audited packet semantics above.
+
+## Kernel timeout cross-check
+
+The matching SGPU source's `amdgpu_gem_timeout()` treats the WAIT_CS timeout as an absolute monotonic nanosecond deadline and subtracts `ktime_get()`. Its `sgpu_no_timeout` module parameter is initialized to 0 and exposed read-only, so the probe's 10-second absolute deadline is honored by the source default. The probe uses `CLOCK_MONOTONIC`, matching the kernel clock basis.
