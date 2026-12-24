@@ -9,6 +9,8 @@ import sys
 
 ROOT = Path(sys.argv[1] if len(sys.argv) > 1 else "mesa")
 gpu = (ROOT / "src/amd/common/ac_gpu_info.c").read_text()
+radv_ws = (ROOT / "src/amd/vulkan/winsys/amdgpu/radv_amdgpu_winsys.c").read_text()
+radv_mem = (ROOT / "src/amd/vulkan/radv_physical_device.c").read_text()
 family_header = (ROOT / "src/amd/addrlib/src/amdgpu_asic_addr.h").read_text()
 family_values = {
     int(value, 0)
@@ -49,6 +51,20 @@ checks = {
         and "meminfo.vram.total_heap_size" in gpu
         and "info->has_dedicated_vram = !(device_info.ids_flags & AMDGPU_IDS_FLAGS_FUSION)" in gpu
     ),
+    "RADV requires valid PCI bus information": (
+        "ac_query_gpu_info(fd, ws->dev, &ws->info, true)" in radv_ws
+        and "require_pci_bus_info && !info->pci.valid" in gpu
+        and "return AC_QUERY_GPU_INFO_FAIL" in gpu
+    ),
+    "RADV exposes GTT as host-visible coherent memory": (
+        "if (gart_index >= 0)" in radv_mem
+        and "RADEON_DOMAIN_GTT" in radv_mem
+        and "VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT" in radv_mem
+    ),
+    "RADV device-local memory types require a VRAM heap": (
+        "if (vram_index >= 0 || visible_vram_index >= 0)" in radv_mem
+        and "VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT" in radv_mem
+    ),
     "AMDGPU firmware query path present": (
         'AMDGPU_INFO_FW_GFX_MEC' in gpu
         and 'AMDGPU_INFO_FW_GFX_PFP' in gpu
@@ -60,6 +76,9 @@ if not all(checks.values()):
     raise SystemExit("MESA_AUDIT=SOURCE_CHANGED_REVIEW_REQUIRED")
 print("MESA_DRM_MINIMUM=3.42")
 print("MESA_SYNCOBJ_WAIT_REQUIRED=1")
+print("RADV_PCI_BUS_INFO_REQUIRED=1")
+print("RADV_GTT_MEMORY_HOST_VISIBLE=1")
+print("RADV_DEVICE_LOCAL_TYPES_REQUIRE_VRAM_HEAP=1")
 print("MESA_FAMILY_VGH=144")
 print("OBSERVED_SGPU_FAMILY=147")
 print("MESA_AUDIT=PINNED_REJECTION_GATES_CONFIRMED")
