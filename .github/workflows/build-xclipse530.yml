@@ -37,6 +37,12 @@ jobs:
           python3 -m pip install --break-system-packages 'meson>=1.4.0'
           meson --version
 
+      - name: Compile read-only A55 preflight probe
+        run: |
+          gcc -std=c11 -O2 -Wall -Wextra -Werror \
+            tools/a55_radv_preflight.c -o /tmp/a55-radv-preflight
+          file /tmp/a55-radv-preflight
+
       - name: Fetch pinned official Mesa baseline
         run: |
           git clone --filter=blob:none --no-checkout --depth=1 https://gitlab.freedesktop.org/mesa/mesa.git mesa-upstream
