@@ -224,6 +224,9 @@ union drm_amdgpu_wait_cs_local {
 #define IB_BYTES 32U
 #define WAIT_BUDGET_NS UINT64_C(10000000000)
 
+_Static_assert(sizeof(struct drm_amdgpu_info_local) == 32, "AMDGPU info ABI");
+_Static_assert(sizeof(struct drm_amdgpu_info_device_prefix_local) == 20, "DEV_INFO prefix ABI");
+_Static_assert(sizeof(struct drm_amdgpu_info_hw_ip_local) == 32, "HW_IP_INFO prefix ABI");
 _Static_assert(sizeof(struct drm_gem_close_local) == 8, "GEM close ABI");
 _Static_assert(sizeof(union drm_amdgpu_gem_create_local) == 32, "GEM create ABI");
 _Static_assert(sizeof(union drm_amdgpu_gem_mmap_local) == 8, "GEM mmap ABI");
