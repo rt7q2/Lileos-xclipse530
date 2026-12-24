@@ -41,7 +41,7 @@ jobs:
         run: |
           meson setup build \
             --buildtype=release \
-            -Dgallium-drivers= \
+            -Dgallium-drivers=[] \
             -Dvulkan-drivers=amd \
             -Dplatforms=x11,wayland \
             -Dglx=disabled \
@@ -67,8 +67,8 @@ jobs:
       - name: Publish build artifact
         uses: actions/upload-artifact@v4
         with:
-          name: radv-upstream-linux-\${{ github.sha }}
-          path: mesa-upstream/\${{ env.RADV_SO }}
+          name: radv-upstream-linux-${{ github.sha }}
+          path: mesa-upstream/${{ env.RADV_SO }}
           if-no-files-found: error
           retention-days: 7
 
