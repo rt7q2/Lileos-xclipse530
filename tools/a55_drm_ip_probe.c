@@ -43,9 +43,9 @@ static void query_drm_cap(int fd, const char *name, uint64_t cap_id) {
     memset(&cap, 0, sizeof(cap));
     cap.capability = cap_id;
     if (ioctl(fd, DRM_IOCTL_GET_CAP_LOCAL, &cap) == 0)
-        printf("%s=PASS value=%" PRIu64 "\\n", name, cap.value);
+        printf("%s=PASS value=%" PRIu64 "\n", name, cap.value);
     else
-        printf("%s=FAIL errno=%d (%s)\\n", name, errno, strerror(errno));
+        printf("%s=FAIL errno=%d (%s)\n", name, errno, strerror(errno));
 }
 
 struct drm_amdgpu_info_hw_ip_local {
