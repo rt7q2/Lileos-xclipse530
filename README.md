@@ -33,7 +33,7 @@ This repository is the project control plane (CI, build configuration, documenta
 - [ ] Implement independent device discovery, winsys/KMD integration and hardware-specific support.
 - [x] Cross-compile the pinned upstream RADV baseline for Android arm64 (build-only; no Xclipse support).
 - [ ] Build an Xclipse 530-enabled Android arm64 Vulkan ICD from the independent source.
-- [ ] Run Vulkan conformance/smoke tests and real-device stability tests on SM-A556E.
+- [x] Execute a real SPIR-V compute shader through the stock Samsung Vulkan ICD on SM-A556E (baseline only).\n- [ ] Execute the same shader through the independent Lileos/RADV ICD.\n- [ ] Run Vulkan conformance/smoke tests and real-device stability tests on SM-A556E.
 - [ ] Profile GameNative/Winlator workloads and apply measured optimizations.
 
 ## Important
