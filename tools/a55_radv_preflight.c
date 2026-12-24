@@ -1,0 +1,141 @@
+/*
+ * Read-only RADV preflight for Samsung Xclipse / AMDGPU-compatible DRM nodes.
+ *
+ * Queries AMDGPU_INFO_DEV_INFO and AMDGPU_INFO_MEMORY only.
+ * No GEM allocation, VM operation, context creation, register read, syncobj
+ * creation, queue submission, or hardware state change is performed.
+ *
+ * UAPI structure layouts are from Linux v6.1:
+ * include/uapi/drm/amdgpu_drm.h
+ */
+#define _GNU_SOURCE
+#include <errno.h>
+#include <fcntl.h>
+#include <inttypes.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <string.h>
+#include <sys/ioctl.h>
+#include <unistd.h>
+
+#define DRM_COMMAND_BASE 0x40
+#define DRM_AMDGPU_INFO 0x05
+#define AMDGPU_INFO_DEV_INFO 0x16
+#define AMDGPU_INFO_MEMORY 0x19
+
+struct drm_amdgpu_info {
+    uint64_t return_pointer;
+    uint32_t return_size;
+    uint32_t query;
+    union {
+        struct { uint32_t id, pad; } mode_crtc;
+        struct { uint32_t type, ip_instance; } query_hw_ip;
+        uint8_t raw[16];
+    } arg;
+};
+
+#define DRM_IOCTL_AMDGPU_INFO _IOW('d', DRM_COMMAND_BASE + DRM_AMDGPU_INFO, struct drm_amdgpu_info)
+
+struct drm_amdgpu_info_device {
+    uint32_t device_id, chip_rev, external_rev, pci_rev;
+    uint32_t family, num_shader_engines, num_shader_arrays_per_engine;
+    uint32_t gpu_counter_freq;
+    uint64_t max_engine_clock, max_memory_clock;
+    uint32_t cu_active_number, cu_ao_mask, cu_bitmap[4][4];
+    uint32_t enabled_rb_pipes_mask, num_rb_pipes, num_hw_gfx_contexts, pad;
+    uint64_t ids_flags, virtual_address_offset, virtual_address_max;
+    uint32_t virtual_address_alignment, pte_fragment_size, gart_page_size;
+    uint32_t ce_ram_size, vram_type, vram_bit_width, vce_harvest_config;
+    uint32_t gc_double_offchip_lds_buf;
+    uint64_t prim_buf_gpu_addr, pos_buf_gpu_addr, cntl_sb_buf_gpu_addr, param_buf_gpu_addr;
+    uint32_t prim_buf_size, pos_buf_size, cntl_sb_buf_size, param_buf_size;
+    uint32_t wave_front_size, num_shader_visible_vgprs, num_cu_per_sh, num_tcc_blocks;
+    uint32_t gs_vgt_table_depth, gs_prim_buffer_depth, max_gs_waves_per_vgt, pad1;
+    uint32_t cu_ao_bitmap[4][4];
+    uint64_t high_va_offset, high_va_max;
+    uint32_t pa_sc_tile_steering_override;
+    uint64_t tcc_disabled_mask;
+};
+
+struct drm_amdgpu_heap_info {
+    uint64_t total_heap_size, usable_heap_size, heap_usage, max_allocation;
+};
+
+struct drm_amdgpu_memory_info {
+    struct drm_amdgpu_heap_info vram;
+    struct drm_amdgpu_heap_info cpu_accessible_vram;
+    struct drm_amdgpu_heap_info gtt;
+};
+
+static int query_info(int fd, uint32_t query, void *out, uint32_t size)
+{
+    struct drm_amdgpu_info req;
+    memset(&req, 0, sizeof(req));
+    req.return_pointer = (uint64_t)(uintptr_t)out;
+    req.return_size = size;
+    req.query = query;
+    return ioctl(fd, DRM_IOCTL_AMDGPU_INFO, &req);
+}
+
+static void print_bytes(const char *name, uint64_t bytes)
+{
+    printf("%s=%" PRIu64 " bytes (%.2f MiB)\n",
+           name, bytes, (double)bytes / (1024.0 * 1024.0));
+}
+
+int main(int argc, char **argv)
+{
+    const char *path = argc > 1 ? argv[1] : "/dev/dri/renderD128";
+    int fd = open(path, O_RDWR | O_CLOEXEC);
+    if (fd < 0) {
+        printf("OPEN=FAIL errno=%d (%s)\n", errno, strerror(errno));
+        return 2;
+    }
+
+    printf("DEVICE=%s\nOPEN=PASS\n", path);
+
+    struct drm_amdgpu_info_device dev;
+    memset(&dev, 0, sizeof(dev));
+    if (query_info(fd, AMDGPU_INFO_DEV_INFO, &dev, sizeof(dev)) < 0) {
+        printf("DEV_INFO=FAIL errno=%d (%s)\n", errno, strerror(errno));
+        close(fd);
+        return 3;
+    }
+
+    puts("DEV_INFO=PASS");
+    printf("DEVICE_ID=0x%04x\n", dev.device_id);
+    printf("CHIP_REV=%u\nEXTERNAL_REV=%u\nPCI_REV=%u\n",
+           dev.chip_rev, dev.external_rev, dev.pci_rev);
+    printf("FAMILY_ID=%u\n", dev.family);
+    printf("SHADER_ENGINES=%u\nSHADER_ARRAYS_PER_ENGINE=%u\n",
+           dev.num_shader_engines, dev.num_shader_arrays_per_engine);
+    printf("ACTIVE_CU_COUNT=%u\nCU_PER_SHADER_ARRAY=%u\n",
+           dev.cu_active_number, dev.num_cu_per_sh);
+    printf("WAVEFRONT_SIZE=%u\nVGPRS_PER_SHADER_ENGINE=%u\n",
+           dev.wave_front_size, dev.num_shader_visible_vgprs);
+    printf("TCC_BLOCKS=%u\nRB_PIPES=%u\nRB_MASK=0x%08x\n",
+           dev.num_tcc_blocks, dev.num_rb_pipes, dev.enabled_rb_pipes_mask);
+    printf("VRAM_TYPE=%u\nVRAM_BIT_WIDTH=%u\n",
+           dev.vram_type, dev.vram_bit_width);
+    printf("GART_PAGE_SIZE=%u\nPTE_FRAGMENT_SIZE=%u\n",
+           dev.gart_page_size, dev.pte_fragment_size);
+    printf("VA_ALIGNMENT=%u\nVA_MAX=0x%" PRIx64 "\n",
+           dev.virtual_address_alignment, dev.virtual_address_max);
+
+    struct drm_amdgpu_memory_info mem;
+    memset(&mem, 0, sizeof(mem));
+    if (query_info(fd, AMDGPU_INFO_MEMORY, &mem, sizeof(mem)) < 0) {
+        printf("MEMORY_INFO=FAIL errno=%d (%s)\n", errno, strerror(errno));
+    } else {
+        puts("MEMORY_INFO=PASS");
+        print_bytes("VRAM_TOTAL", mem.vram.total_heap_size);
+        print_bytes("VRAM_CPU_VISIBLE", mem.cpu_accessible_vram.total_heap_size);
+        print_bytes("GTT_TOTAL", mem.gtt.total_heap_size);
+        print_bytes("VRAM_USAGE", mem.vram.heap_usage);
+        print_bytes("GTT_USAGE", mem.gtt.heap_usage);
+    }
+
+    close(fd);
+    puts("PROBE_MODE=READ_ONLY");
+    return 0;
+}
