@@ -140,3 +140,23 @@ This hypothesis remains unverified on the user's device because the DRM version 
 ### Next read-only probe
 
 Run a small native DRM probe (or an existing `modetest`/libdrm utility if available) against `/dev/dri/renderD128` to retrieve `DRM_IOCTL_VERSION`, then test AMDGPU version/info queries and PRIME capabilities. First diagnose why the sysfs render node has no matching `/dev/dri/renderD128` device node. Do not create a fake node, load another kernel driver, or change module parameters as a shortcut.
+
+
+## Executable read-only A55 DRM inventory
+
+The repository now includes `tools/a55_drm_inventory.sh`. Run it from a root-capable Android shell (Termux with the required read permissions, or an authorized shell) using:
+
+```sh
+sh tools/a55_drm_inventory.sh
+```
+
+The script only reads properties, sysfs, procfs, device-node metadata, mount information, and SELinux labels. It does not open the GPU, issue ioctls, allocate buffers, submit work, change permissions, create nodes, or alter module parameters. Its output is intended to resolve the current mismatch between the SGPU DRM class entries in sysfs and the missing `/dev/dri/renderD128` node.
+
+### Decision gate after inventory
+
+- If sysfs `dev` is absent: investigate kernel DRM registration before userspace.
+- If sysfs `dev` exists but `/sys/dev/char/<major:minor>` is absent: investigate the device registration path.
+- If sysfs links exist but `/dev/char/<major:minor>` and `/dev/dri/renderD128` are absent: investigate Android ueventd/device-node policy and mount namespace visibility; do not fabricate a node.
+- If the node exists but is inaccessible: inspect owner, group, mode, and SELinux context; do not weaken them blindly.
+
+Only after the real render node is present and safely accessible should a separate native probe issue read-only `DRM_IOCTL_VERSION`, `DRM_CAP_PRIME`, and AMDGPU information-query ioctls. GEM allocation, VM mapping, command submission, and stress tests remain explicitly out of scope until the query ABI and kernel stability are established.
