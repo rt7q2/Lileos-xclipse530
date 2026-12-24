@@ -74,3 +74,24 @@ Until the queue-to-scheduler and packet/fence paths are fully traced, **no CS pr
   - CS, IB chunk, BO-list, and wait-CS structures/ioctls.
 
 No source or binary from another RADV fork was imported. This document records source findings only; it does not claim GPU submission or Vulkan support.
+
+
+## What the reported ring masks actually mean (important refinement)
+
+The Samsung `amdgpu_hw_ip_info()` implementation in `drivers/gpu/drm/amd/amdgpu/amdgpu_kms.c` does **not** expose the raw physical queue bitmap. For GFX and COMPUTE it:
+
+1. Iterates the corresponding ring array.
+2. Counts entries whose `ring->sched.ready` flag is true.
+3. Clamps that count to `amdgpu_ctx_num_entities[hw_ip]`.
+4. Encodes the count as `available_rings = (1 << num_rings) - 1`.
+
+Therefore this phone's values mean:
+
+- GFX `0x0f`: four GFX scheduler-ready ring instances were counted.
+- COMPUTE `0x07`: three COMPUTE scheduler-ready ring instances were counted.
+- They do **not** prove that the physical queues corresponding to bit positions 0–3 or 0–2 are exactly those ready; if a ring-array hole exists, the count-based mask loses that identity.
+- The separate `GFX_COUNT=1` / `COMPUTE_COUNT=1` values are IP-block instance counts, not ring counts.
+
+Samsung `gfx_v10_0_early_init()` initializes the configured array capacities to four GFX and four COMPUTE rings for Vangogh Lite. Later `gfx_v10_0_sw_init()` sets the one-ME/one-pipe/four-queue topology and initializes rings from enabled queue bitmaps. The read-only IP-info result consequently indicates one of the four configured compute ring slots did not contribute to the scheduler-ready count at query time, but does not identify which slot or why. The kernel log may expose the missing detail.
+
+This is a stronger and more precise interpretation than treating `available_rings` as a direct physical queue bitmap. It is also why the next probe collects only relevant kernel log messages and DRM sysfs identity; it does not attempt to guess or submit to a physical queue.
