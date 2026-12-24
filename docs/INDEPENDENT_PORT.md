@@ -160,3 +160,27 @@ The script only reads properties, sysfs, procfs, device-node metadata, mount inf
 - If the node exists but is inaccessible: inspect owner, group, mode, and SELinux context; do not weaken them blindly.
 
 Only after the real render node is present and safely accessible should a separate native probe issue read-only `DRM_IOCTL_VERSION`, `DRM_CAP_PRIME`, and AMDGPU information-query ioctls. GEM allocation, VM mapping, command submission, and stress tests remain explicitly out of scope until the query ABI and kernel stability are established.
+
+
+## Read-only DRM UAPI probe
+
+The source `tools/a55_drm_ioctl_probe.c` is a standalone native probe that needs only the Android NDK-compatible C runtime and a C compiler (Termux `clang` is sufficient). It opens the actual render node and issues only:
+
+- `DRM_IOCTL_VERSION` — driver identity/version.
+- `DRM_IOCTL_GET_CAP(DRM_CAP_PRIME)` — PRIME import/export capability bits.
+- `DRM_IOCTL_AMDGPU_INFO(AMDGPU_INFO_DEV_INFO)` — basic device identity and topology fields.
+
+The AMDGPU query structure and ioctl numbers are taken from the Linux DRM UAPI; the device-info query ID is `0x16`. The probe deliberately excludes GEM create, VM operations, context creation, register reads, command submission, and stress tests. Opening the node with `O_RDWR` follows normal DRM render-node usage; the program itself sends query-only ioctls and performs no GPU workload.
+
+Compile and run from Termux:
+
+```sh
+pkg install clang
+curl -fsSL https://raw.githubusercontent.com/rt7q2/Lileos-xclipse530/mesa-independent-bootstrap/tools/a55_drm_ioctl_probe.c | clang -x c - -O2 -Wall -Wextra -o "$TMPDIR/a55-drm-probe" && su -c "$TMPDIR/a55-drm-probe"
+```
+
+Interpretation:
+- A successful `DRM_IOCTL_VERSION` confirms a functioning DRM ioctl path and reports the actual kernel driver name.
+- A successful `AMDGPU_INFO_DEV_INFO` is strong evidence that SGPU implements this AMDGPU query ABI. Compare the returned device/family/topology fields with independent A55 evidence; do not infer RADV compatibility from the ioctl alone.
+- `ENOTTY` or `EINVAL` on the AMDGPU query means this exact query ABI is not accepted as issued; preserve the errno and do not proceed to allocation or submission tests.
+- PRIME import/export bits describe advertised capability only; they do not prove that every dma-buf importer path is safe.
