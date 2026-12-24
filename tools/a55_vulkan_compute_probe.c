@@ -55,6 +55,65 @@ static void dump_shader_disassembly(VkDevice device, VkPipeline pipeline)
    free(text);
 }
 
+static void dump_shader_stats_and_binary(VkDevice device, VkPipeline pipeline)
+{
+   PFN_vkGetShaderInfoAMD get_shader_info =
+      (PFN_vkGetShaderInfoAMD)vkGetDeviceProcAddr(device, "vkGetShaderInfoAMD");
+   if (!get_shader_info) return;
+
+   VkShaderStatisticsInfoAMD stats;
+   memset(&stats, 0, sizeof(stats));
+   size_t stats_size = sizeof(stats);
+   VkResult sr = get_shader_info(device, pipeline, VK_SHADER_STAGE_COMPUTE_BIT,
+      VK_SHADER_INFO_TYPE_STATISTICS_AMD, &stats_size, &stats);
+   printf("AMD_SHADER_STATS_RESULT=%d SIZE=%zu\\n", (int)sr, stats_size);
+   if (sr == VK_SUCCESS) {
+      printf("SHADER_VGPR_USED=%u SGPR_USED=%u LDS_BYTES=%u SCRATCH_BYTES=%u\\n",
+         stats.resourceUsage.numUsedVgprs, stats.resourceUsage.numUsedSgprs,
+         stats.resourceUsage.ldsUsageSizeInBytes,
+         stats.resourceUsage.scratchMemUsageInBytes);
+      printf("SHADER_VGPR_PHYSICAL=%u SGPR_PHYSICAL=%u VGPR_AVAILABLE=%u SGPR_AVAILABLE=%u\\n",
+         stats.numPhysicalVgprs, stats.numPhysicalSgprs,
+         stats.numAvailableVgprs, stats.numAvailableSgprs);
+      printf("SHADER_WG_SIZE=%u,%u,%u\\n",
+         stats.computeWorkGroupSize[0], stats.computeWorkGroupSize[1],
+         stats.computeWorkGroupSize[2]);
+   }
+
+   size_t binary_size = 0;
+   VkResult br = get_shader_info(device, pipeline, VK_SHADER_STAGE_COMPUTE_BIT,
+      VK_SHADER_INFO_TYPE_BINARY_AMD, &binary_size, NULL);
+   printf("AMD_SHADER_BINARY_QUERY=%d SIZE=%zu\\n", (int)br, binary_size);
+   if ((br == VK_SUCCESS || br == VK_INCOMPLETE) &&
+       binary_size > 0 && binary_size <= 16u * 1024u * 1024u) {
+      unsigned char *binary = malloc(binary_size);
+      if (!binary) return;
+      size_t written = binary_size;
+      br = get_shader_info(device, pipeline, VK_SHADER_STAGE_COMPUTE_BIT,
+         VK_SHADER_INFO_TYPE_BINARY_AMD, &written, binary);
+      printf("AMD_SHADER_BINARY_READ=%d WRITTEN=%zu\\n", (int)br, written);
+      if (br == VK_SUCCESS || br == VK_INCOMPLETE) {
+         const char *home = getenv("HOME");
+         char path[1024];
+         snprintf(path, sizeof(path), "%s/a55_stock_shader.bin",
+                  home ? home : ".");
+         FILE *out = fopen(path, "wb");
+         if (out) {
+            size_t saved = fwrite(binary, 1, written, out);
+            fclose(out);
+            printf("AMD_SHADER_BINARY_SAVED=%s BYTES=%zu\\n", path, saved);
+         } else {
+            puts("AMD_SHADER_BINARY_SAVE=FAILED");
+         }
+         printf("AMD_SHADER_BINARY_HEAD=");
+         size_t n = written < 32 ? written : 32;
+         for (size_t i = 0; i < n; ++i) printf("%02x", binary[i]);
+         putchar('\\n');
+      }
+      free(binary);
+   }
+}
+
 static const uint32_t compute_spv[] = {
    0x07230203, 0x00010300, 0, 14, 0,
    0x00020011, 1,                         /* OpCapability Shader */
@@ -310,8 +369,10 @@ int main(void)
    };
    VK_CHECK(vkCreateComputePipelines(device, VK_NULL_HANDLE, 1, &pipeline_info,
                                      NULL, &pipeline));
-   if (has_amd_shader_info)
+   if (has_amd_shader_info) {
       dump_shader_disassembly(device, pipeline);
+      dump_shader_stats_and_binary(device, pipeline);
+   }
 
    VkCommandPoolCreateInfo command_pool_info = {
       .sType = VK_STRUCTURE_TYPE_COMMAND_POOL_CREATE_INFO,
