@@ -51,3 +51,15 @@ The on-device GEM/context/VM probes are designed to validate only the basic user
 - `drivers/gpu/drm/samsung/gpu/sgpu/vangogh_lite_reg_init.c` — register-base initialization.
 
 The source repository is used as a technical reference only. No source, register definitions, firmware, or binaries from it are copied into Lileos.
+
+## Matching SM-A556E firmware source and compute queue policy
+
+The exact firmware kernel source was also checked in `unthenamed/A556EXXUIEZJ1` at commit `f4f399eaa166483ff58258ae409fefe6ab222e05`. This is a closer match to the phone's `A556EXXUIEZJ1` build than the previously inspected `A556BXXUEDZE4` branch.
+
+Important source-selection detail: the SGPU Makefile builds SGPU-local copies of `amdgpu_ctx.c`, `amdgpu_kms.c`, `amdgpu_cs.c`, `amdgpu_ring.c`, and related files. The generic `drivers/gpu/drm/amd/amdgpu/` versions are not the authoritative implementation for this device's SGPU path. The SGPU-local context array declares four GFX and four COMPUTE entities.
+
+The compute ring count of three is expected from the SGPU queue policy, not evidence of a failed fourth ring. Vangogh Lite starts with four MEC queues; `amdgpu_gfx_compute_queue_acquire()` excludes queue 3 because `AMDGPU_TMZ_QUEUE=3`, then sets `num_compute_rings` from the remaining bitmap. With CWSR disabled, this leaves queues 0, 1, and 2, giving the reported `0x07` mask. Queue 3 is dedicated to the separate TMZ secure path.
+
+Of those three compute ring structures, queue 0 is reserved for the ACE tunnel and queue 3 for TMZ; the normal scheduler list excludes both reserved queue IDs. Ordinary contexts receive the scheduler array for their priority, which load-balances across normal compute schedulers (queues 1 and 2). The userspace ring index chooses a context entity slot; it is not a physical MEC queue selector. The high-priority and secure contexts take their dedicated paths.
+
+See [the corrected command-submission audit](a55-command-submission-audit.md) for the exact SGPU source links and the distinction between reported ring entities and ordinary physical compute schedulers.
