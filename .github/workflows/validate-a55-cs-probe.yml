@@ -8,6 +8,7 @@ on:
     paths:
       - tools/a55_cs_probe.c
       - tools/a55_radv_preflight.c
+      - tools/a55_cs_probe.c
       - .github/workflows/validate-a55-cs-probe.yml
 
 permissions:
