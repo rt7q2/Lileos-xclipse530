@@ -17,7 +17,8 @@ The branch builds an unmodified upstream RADV baseline for Linux x86-64 and Andr
 - Latest completed full CI validation: [run 51618024379](https://github.com/rt7q2/Lileos-xclipse530/actions/runs/51618024379); Linux and Android jobs both succeeded.
 - Android RADV upstream baseline: [artifact](https://github.com/rt7q2/Lileos-xclipse530/actions/runs/51618024379/artifacts/17782075370), ELF64 AArch64, SONAME `libvulkan_radeon.so`.
 - Linux x86-64 RADV upstream baseline: [artifact](https://github.com/rt7q2/Lileos-xclipse530/actions/runs/51618024379/artifacts/17781621191).
-- Android AArch64 first GFX/COMPUTE CS probe: [artifact](https://github.com/rt7q2/Lileos-xclipse530/actions/runs/51618024379/artifacts/17780749729). It compiled successfully for Android arm64 and Linux; it has **not** been run on the phone.
+- Latest standalone probe validation: [run 51619103508](https://github.com/rt7q2/Lileos-xclipse530/actions/runs/51619103508); Linux and Android arm64 compile jobs both succeeded, including the exact-device/IP safety gate.
+- Android AArch64 first GFX/COMPUTE CS probe: [latest artifact](https://github.com/rt7q2/Lileos-xclipse530/actions/runs/51619103508/artifacts/17781481827). It is compiled but has **not** been run on the phone.
 - Android AArch64 DRM IP probe: [artifact](https://github.com/rt7q2/Lileos-xclipse530/actions/runs/51618024379/artifacts/17780364179).
 - Android AArch64 GEM and VM lifecycle probes: [GEM artifact](https://github.com/rt7q2/Lileos-xclipse530/actions/runs/51618024379/artifacts/17781781531), [VM artifact](https://github.com/rt7q2/Lileos-xclipse530/actions/runs/51618024379/artifacts/17780159660).
 - The RADV artifacts are still unmodified upstream baseline builds. They are not Xclipse-enabled, have not been installed on the phone, and are not usable A55 drivers.
