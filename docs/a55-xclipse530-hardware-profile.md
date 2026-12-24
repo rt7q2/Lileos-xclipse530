@@ -64,3 +64,11 @@ Third-party descriptions disagree: some call Xclipse 530 RDNA 2, while the CPU/G
 Sources: https://www.notebookcheck.net/Samsung-Xclipse-530-Benchmarks-and-Specs.831257.0.html and https://github.com/azhirnov/cpu-gpu-arch/blob/main/gpu/Samsung-Xclipse.md . AMD's RDNA 1.0 ISA document describes wave32 and wave64 for AMD RDNA, but is not an Xclipse 530 ISA specification: https://www.amd.com/content/dam/amd/en/documents/radeon-tech-docs/instruction-set-architectures/rdna-shader-instruction-set-architecture.pdf .
 
 Next implementation milestone: separate a device-specific discovery profile from compiler target selection. Do not silently map family 147 to VGH or expose an unverified shader target. The on-device CS writeback result establishes submission only.
+
+## Exact revision gate
+
+The preflight classifier now recognizes only the observed tuple `device_id=0x73a0`, `family=147`, `chip_rev=0x01300100`. Other revisions remain unclassified rather than being labeled Xclipse 530 based on a broad generation match. This is a conservative identity gate, not a shader compatibility claim.
+
+## Shader bring-up boundary
+
+The successful GFX and COMPUTE memory-writeback probes do not execute shaders. A future shader execution test must separately establish the compiler target, shader program setup, and expected output. Do not infer these from the kernel's IP version or from a successful command submission.
