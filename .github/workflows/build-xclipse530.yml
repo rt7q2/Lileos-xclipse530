@@ -49,6 +49,7 @@ jobs:
           git -C radv-xclipse checkout --detach "$RADV_XCLIPSE_COMMIT"
           test "$(git -C radv-xclipse rev-parse HEAD)" = "$RADV_XCLIPSE_COMMIT"
           echo "RADV_XCLIPSE_COMMIT=$RADV_XCLIPSE_COMMIT" >> "$GITHUB_ENV"
+          echo "Pinned source verified; target is Galaxy A55 Xclipse 530."
           git -C radv-xclipse log -1 --format='%H %cs %s'
 
       - name: Build Xclipse RADV for Android arm64
