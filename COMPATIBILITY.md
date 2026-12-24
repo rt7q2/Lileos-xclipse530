@@ -12,7 +12,16 @@ The previous experimental package history in this repository was produced by a w
 
 The branch now cross-compiles an **unmodified upstream RADV baseline** for Android arm64. This validates the Android NDK/Meson toolchain only. It is not Xclipse-enabled, has not been installed on the phone, and must not be treated as a usable A55 driver. No independent Xclipse 530 binary is currently produced by this branch.
 
-## Build pipeline evidence\n\n- Official Mesa commit: `a65089dfcee7f9d36fe1f0a72aacd8bfa4562bb8`.\n- Android NDK: `29.0.14206865`, target API 34.\n- Artifact: `radv-upstream-android-arm64-8b57fb6d9c4536344c82534e084a3916d57c7115`.\n- Output: `libvulkan_radeon.so`, ELF64 AArch64, SONAME `libvulkan_radeon.so`.\n- SHA-256: `a2058200b8987c0707e9e89570d47ad3309becb0da9ab5e3958556aaae6a220f`.\n- CI run: https://github.com/rt7q2/Lileos-xclipse530/actions/runs/51603555343.\n\n## Required evidence before claiming compatibility
+## Build pipeline evidence
+
+- Official Mesa commit: `a65089dfcee7f9d36fe1f0a72aacd8bfa4562bb8`.
+- Android NDK: `29.0.14206865`, target API 34.
+- Artifact: `radv-upstream-android-arm64-8b57fb6d9c4536344c82534e084a3916d57c7115`.
+- Output: `libvulkan_radeon.so`, ELF64 AArch64, SONAME `libvulkan_radeon.so`.
+- SHA-256: `a2058200b8987c0707e9e89570d47ad3309becb0da9ab5e3958556aaae6a220f`.
+- CI run: https://github.com/rt7q2/Lileos-xclipse530/actions/runs/51603555343.
+
+## Required evidence before claiming compatibility
 
 - Vulkan ICD loads and enumerates on SM-A556E.
 - Vulkan smoke and conformance tests complete.
