@@ -325,8 +325,8 @@ static int verify_target_device(int fd)
             ioctl_error(name);
             return -1;
         }
-        printf("%s_IP=%.0f.%u RINGS=0x%08x IB_ALIGN=%u/%u\n",
-               names[i], (double)info.hw_ip_version_major,
+        printf("%s_IP=%u.%u RINGS=0x%08x IB_ALIGN=%u/%u\n",
+               names[i], info.hw_ip_version_major,
                info.hw_ip_version_minor, info.available_rings,
                info.ib_start_alignment, info.ib_size_alignment);
         if (info.hw_ip_version_major != 10U ||
