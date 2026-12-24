@@ -68,7 +68,7 @@ static void dump_shader_stats_and_binary(VkDevice device, VkPipeline pipeline)
       VK_SHADER_INFO_TYPE_STATISTICS_AMD, &stats_size, &stats);
    printf("AMD_SHADER_STATS_RESULT=%d SIZE=%zu\n", (int)sr, stats_size);
    if (sr == VK_SUCCESS) {
-      printf("SHADER_VGPR_USED=%u SGPR_USED=%u LDS_BYTES=%u SCRATCH_BYTES=%u\n",
+      printf("SHADER_VGPR_USED=%u SGPR_USED=%u LDS_BYTES=%zu SCRATCH_BYTES=%zu\n",
          stats.resourceUsage.numUsedVgprs, stats.resourceUsage.numUsedSgprs,
          stats.resourceUsage.ldsUsageSizeInBytes,
          stats.resourceUsage.scratchMemUsageInBytes);
