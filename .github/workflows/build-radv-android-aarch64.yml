@@ -1,0 +1,77 @@
+name: build-radv-android-aarch64
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - mesa-independent-bootstrap
+    paths:
+      - .github/workflows/build-radv-android-aarch64.yml
+      - patches/mesa-a55/**
+      - docs/INDEPENDENT_PORT.md
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - name: Install host build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y git python3 python3-mako python3-yaml python3-ply meson ninja-build pkg-config flex bison zlib1g-dev libzstd-dev
+
+      - name: Install Android NDK
+        uses: nttld/setup-ndk@v1
+        with:
+          ndk-version: r29
+          add-to-path: false
+
+      - name: Fetch pinned official Mesa source
+        run: |
+          git clone --filter=blob:none --no-checkout https://gitlab.freedesktop.org/mesa/mesa.git mesa
+          git -C mesa checkout a65089dfcee7f9d36fe1f0a72aacd8bfa4562bb8
+          test "$(git -C mesa rev-parse HEAD)" = "a65089dfcee7f9d36fe1f0a72aacd8bfa4562bb8"
+
+      - name: Configure Android ARM64 RADV
+        shell: bash
+        run: |
+          cat > android-aarch64.ini <<EOF
+          [constants]
+          ndk = '$ANDROID_NDK_HOME'
+          toolchain = ndk / 'toolchains/llvm/prebuilt/linux-x86_64/bin'
+
+          [binaries]
+          ar = toolchain / 'aarch64-linux-android-ar'
+          c = [toolchain / 'aarch64-linux-android34-clang']
+          cpp = [toolchain / 'aarch64-linux-android34-clang++', '-fno-exceptions', '-fno-unwind-tables', '-fno-asynchronous-unwind-tables', '--start-no-unused-arguments', '-static-libstdc++', '--end-no-unused-arguments']
+          strip = toolchain / 'aarch64-linux-android-strip'
+          c_ld = 'lld'
+          cpp_ld = 'lld'
+
+          [host_machine]
+          system = 'android'
+          cpu_family = 'aarch64'
+          cpu = 'armv8'
+          endian = 'little'
+          EOF
+          meson setup mesa/build-a55-android --cross-file android-aarch64.ini --prefix "$PWD/mesa-install" --buildtype release -Dplatforms=android -Dplatform-sdk-version=34 -Dandroid-stub=true -Dandroid-libbacktrace=disabled -Degl=disabled -Dgbm=disabled -Dglx=disabled -Dopengl=false -Dgles1=disabled -Dgles2=disabled -Dgallium-drivers= -Dvulkan-drivers=amd -Dllvm=disabled -Dshared-llvm=disabled -Dvideo-codecs= -Dbuild-tests=false -Dallow-fallback-for=libdrm
+
+      - name: Compile RADV Android ARM64
+        run: meson compile -C mesa/build-a55-android
+
+      - name: Verify RADV shared library
+        run: |
+          test -s mesa/build-a55-android/src/amd/vulkan/libvulkan_radeon.so
+          file mesa/build-a55-android/src/amd/vulkan/libvulkan_radeon.so
+          llvm-readelf -h mesa/build-a55-android/src/amd/vulkan/libvulkan_radeon.so || readelf -h mesa/build-a55-android/src/amd/vulkan/libvulkan_radeon.so
+          sha256sum mesa/build-a55-android/src/amd/vulkan/libvulkan_radeon.so
+
+      - name: Publish upstream RADV Android build
+        uses: actions/upload-artifact@v4
+        with:
+          name: radv-android-aarch64-mesa-a65089d
+          path: mesa/build-a55-android/src/amd/vulkan/libvulkan_radeon.so
+          if-no-files-found: error
