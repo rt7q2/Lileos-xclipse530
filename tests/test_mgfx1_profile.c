@@ -112,6 +112,16 @@ int main(void)
    id = a55_identity();
    assert(lileos_mgfx1_identify(&id, NULL) ==
           LILEOS_PROFILE_UNSUPPORTED);
+   id.driver_name = NULL;
+   assert(lileos_mgfx1_identify(&id, &profile) ==
+          LILEOS_PROFILE_UNSUPPORTED);
+   assert_rejection_preserves_output(&id);
+   id = a55_identity();
+   id.drm_major = 4;
+   assert(lileos_mgfx1_identify(&id, &profile) ==
+          LILEOS_PROFILE_UNSUPPORTED);
+   assert_rejection_preserves_output(&id);
+   id = a55_identity();
    assert(lileos_mgfx1_identify(&id, &profile) ==
           LILEOS_PROFILE_MGFX1_MID_EVT0);
 
