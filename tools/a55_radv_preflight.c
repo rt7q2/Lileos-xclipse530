@@ -181,7 +181,7 @@ int main(int argc, char **argv)
     printf("MGFX_GEN=%u\nMGFX_MODEL=0x%02x\nMGFX_EVT=%u\nMGFX_MINOR=%u\n",
            mgfx_gen, mgfx_model, mgfx_evt, mgfx_minor);
     if (dev.device_id == 0x73a0 && dev.family == 147 &&
-        mgfx_gen == 1 && mgfx_model == 0x30 && mgfx_evt >= 1) {
+        dev.chip_rev == UINT32_C(0x01300100)) {
         printf("MGFX_VARIANT=MGFX1_MID_EVT%u\nXCLIPSE_MODEL=530\nXCLIPSE_CODENAME=TITAN\n",
                mgfx_evt - 1);
     } else {
