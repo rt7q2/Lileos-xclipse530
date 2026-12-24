@@ -1,0 +1,48 @@
+#ifndef LILEOS_MGFX1_PROFILE_H
+#define LILEOS_MGFX1_PROFILE_H
+
+#include <stdbool.h>
+#include <stdint.h>
+
+/*
+ * LILEOS hardware profile for the exact SM-A556E MGFX1_MID EVT0 tuple.
+ *
+ * This is discovery data only. It deliberately does not select an ACO/ISA
+ * target or advertise Vulkan features. Those remain unsupported until
+ * instruction-level and runtime validation exists.
+ */
+struct lileos_drm_identity {
+   const char *driver_name;
+   uint32_t drm_major;
+   uint32_t drm_minor;
+   uint32_t device_id;
+   uint32_t family_id;
+   uint32_t chip_rev;
+   uint32_t gfx_ip_major;
+   uint32_t gfx_ip_minor;
+   uint32_t compute_ip_major;
+   uint32_t compute_ip_minor;
+};
+
+struct lileos_mgfx1_profile {
+   const char *marketing_name;
+   const char *kernel_asic_name;
+   uint32_t shader_engines;
+   uint32_t shader_arrays_per_engine;
+   uint32_t compute_units_per_array;
+   uint32_t wavefront_size;
+   uint32_t graphics_queues;
+   uint32_t compute_queues;
+   bool shader_isa_known;
+};
+
+enum lileos_profile_result {
+   LILEOS_PROFILE_UNSUPPORTED = 0,
+   LILEOS_PROFILE_MGFX1_MID_EVT0 = 1,
+};
+
+enum lileos_profile_result
+lileos_mgfx1_identify(const struct lileos_drm_identity *identity,
+                      struct lileos_mgfx1_profile *out);
+
+#endif
