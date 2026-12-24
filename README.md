@@ -48,7 +48,7 @@ Until the independent hardware-support work is implemented and tested, this bran
 - [A55 first controlled CS probe](docs/a55-first-cs-probe.md)
 - [Xclipse 530 hardware and shader-target profile](docs/a55-xclipse530-hardware-profile.md)
 - [A55 command-submission audit](docs/a55-command-submission-audit.md)
-- [A55 preflight and syncobj probe](docs/a55-radv-preflight.md)
+- [A55 preflight and syncobj probe](docs/a55-radv-preflight.md)\n- [A55 stock Vulkan shader-core profile probe](docs/a55-vulkan-profile.md)
 - [A55 bounded GTT GEM lifecycle probe](docs/a55-gem-probe.md)
 - [Compatibility status](COMPATIBILITY.md)
 - [Changelog](CHANGELOG.md)
