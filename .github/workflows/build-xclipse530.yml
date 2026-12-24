@@ -30,7 +30,7 @@ jobs:
             libdrm-dev libdrm-amdgpu1 libelf-dev libexpat1-dev libwayland-dev \
             libx11-dev libx11-xcb-dev libxcb-dri3-dev libxcb-present-dev \
             libxcb-randr0-dev libxcb-shm0-dev libxcb-sync-dev libxcb-xfixes0-dev \
-            libxshmfence-dev zlib1g-dev glslang-tools
+            libxshmfence-dev libxrandr-dev libxcb-keysyms1-dev wayland-protocols zlib1g-dev glslang-tools
 
       - name: Install required Meson version
         run: |
@@ -54,7 +54,7 @@ jobs:
             --buildtype=release \
             -Dgallium-drivers=[] \
             -Dvulkan-drivers=amd \
-            -Dplatforms=surfaceless \
+            -Dplatforms=x11,wayland \
             -Dglx=disabled \
             -Degl=disabled \
             -Dgbm=disabled \
