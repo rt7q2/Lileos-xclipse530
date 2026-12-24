@@ -168,7 +168,7 @@ int main(void)
         printf("EXT_AMD_SHADER_CORE_PROPERTIES=%s\n", amd_core ? "YES" : "NO");
         printf("EXT_SUBGROUP_SIZE_CONTROL=%s\n", subgroup_control ? "YES" : "NO");
         printf("EXT_GET_PHYSICAL_DEVICE_PROPERTIES2=%s\n", props2_ext ? "YES" : "NO");
-        printf("EXT_DRIVER_PROPERTIES=%s\\n", driver_props_ext ? "YES" : "NO");
+        printf("EXT_DRIVER_PROPERTIES=%s\n", driver_props_ext ? "YES" : "NO");
 
         if (get_properties2) {
             VkPhysicalDeviceSubgroupProperties subgroup = {
@@ -189,10 +189,10 @@ int main(void)
             };
             get_properties2(devices[d], &p2);
             if (p2.pNext == &driver) {
-                printf("DRIVER_NAME=%s\\n", driver.driverName);
-                printf("DRIVER_INFO=%s\\n", driver.driverInfo);
-                printf("DRIVER_ID=%u\\n", (unsigned)driver.driverID);
-                printf("CONFORMANCE_VERSION=%u.%u.%u.%u\\n",
+                printf("DRIVER_NAME=%s\n", driver.driverName);
+                printf("DRIVER_INFO=%s\n", driver.driverInfo);
+                printf("DRIVER_ID=%u\n", (unsigned)driver.driverID);
+                printf("CONFORMANCE_VERSION=%u.%u.%u.%u\n",
                        driver.conformanceVersion.major, driver.conformanceVersion.minor,
                        driver.conformanceVersion.subminor, driver.conformanceVersion.patch);
             }
