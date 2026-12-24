@@ -3,8 +3,9 @@ on:
   workflow_dispatch:
     inputs:
       ref:
-        description: upstream branch, tag or commit
-        default: main
+        description: upstream release tag
+        required: true
+        default: v1.9.5
 jobs:
   build:
     runs-on: ubuntu-24.04
