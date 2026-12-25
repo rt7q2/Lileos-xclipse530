@@ -7,17 +7,25 @@ on:
         description: upstream release tag
         required: true
         default: v1.9.5
+      mode:
+        description: normal = driver, record = PGO recording build
+        type: choice
+        options: [normal, record]
+        default: normal
 
 jobs:
   build:
     runs-on: ubuntu-24.04
-
     steps:
       - uses: actions/checkout@v4
         with:
           repository: JimVulkan/radv-xclipse
           ref: ${{ inputs.ref }}
           fetch-depth: 0
+
+      - uses: actions/checkout@v4
+        with:
+          path: mine
 
       - uses: nttld/setup-ndk@v1
         id: ndk
@@ -32,24 +40,32 @@ jobs:
 
       - name: Patches
         run: |
-          # CPU tuning
-          sed -i "s/FLAGS=\"'-march=armv8.2-a'\"/FLAGS=\"'-march=armv8.2-a', '-mtune=cortex-a78'\"/" build.sh
-          grep -Fq "cortex-a78" build.sh
-
-          # Optimization level
-          sed -i 's/-Dbuildtype=debugoptimized -Db_ndebug=true/-Dbuildtype=debugoptimized -Doptimization=3 -Db_ndebug=true/' build.sh
-          grep -Fq -- '-Doptimization=3' build.sh
-
-          # Scratch allocation adjustment
-          sed -i 's/bytes_per_wave |= info->scratch_wavesize_granularity;/bytes_per_wave = align(bytes_per_wave, info->scratch_wavesize_granularity) | info->scratch_wavesize_granularity;/' src/amd/common/ac_shader_util.c
-          grep -q 'align(bytes_per_wave, info->scratch_wavesize_granularity)' src/amd/common/ac_shader_util.c
-
-          # VRS patch
+          echo ZGlmZiAtLWdpdCBhL2J1aWxkLnNoIGIvYnVpbGQuc2gKaW5kZXggMTg1NTBiNS4uMjA4ZjkxYyAxMDA3NTUKLS0tIGEvYnVpbGQuc2gKKysrIGIvYnVpbGQuc2gKQEAgLTY0LDcgKzY0LDExIEBAIEVPRgogCiAjIFBHTzogcGdvL3JhZHYucHJvZmRhdGEgd2FzIHRyYWluZWQgb24gdGhpcyBleGFjdCBzb3VyY2UgKFhjbGlwc2UgOTIwLCBwcm9iZXMgYW5kIENUUyBzdWJzZXRzKS4KICMgQnVpbHQgd2l0aCBUaGluTFRPIGFzIGl0IHdhcyBtZWFzdXJlZC4gTk9fUEdPPTEgYnVpbGRzIHdpdGhvdXQgYm90aC4KLUZMQUdTPSInLW1hcmNoPWFybXY4LjItYSciCitGTEFHUz0iJy1tYXJjaD1hcm12OC4yLWEnLCAnLW10dW5lPWNvcnRleC1hNzgnIgoraWYgWyAtbiAiJHtQR09fR0VOOi19IiBdOyB0aGVuCisgICBOT19QR089MQorICAgRkxBR1M9IiRGTEFHUywgJy1mcHJvZmlsZS1nZW5lcmF0ZScsICctRExJTEVPU19QR09fR0VOJyIKK2ZpCiBMVE89CiBpZiBbIC1mIHBnby9yYWR2LnByb2ZkYXRhIF0gJiYgWyAteiAiJHtOT19QR086LX0iIF07IHRoZW4KICAgIGNhc2UgIiRIT1NUIiBpbiB3aW5kb3dzLSopIFBST0Y9IiQocHdkIC1XKS9wZ28vcmFkdi5wcm9mZGF0YSIgOzsgKikgUFJPRj0iJChwd2QpL3Bnby9yYWR2LnByb2ZkYXRhIiA7OyBlc2FjCkBAIC03NCw3ICs3OCw3IEBAIGZpCiAKIGlmIFsgISAtZiAiJEJVSUxEL2J1aWxkLm5pbmphIiBdOyB0aGVuCiAgICBtZXNvbiBzZXR1cCAiJEJVSUxEIiAtLWNyb3NzLWZpbGUgIiRCVUlMRC9jcm9zcy5pbmkiIFwKLSAgICAgIC1EYnVpbGR0eXBlPWRlYnVnb3B0aW1pemVkIC1EYl9uZGVidWc9dHJ1ZSBcCisgICAgICAtRGJ1aWxkdHlwZT1kZWJ1Z29wdGltaXplZCAtRG9wdGltaXphdGlvbj0zIC1EYl9uZGVidWc9dHJ1ZSBcCiAgICAgICAtRHBsYXRmb3Jtcz1hbmRyb2lkIC1EcGxhdGZvcm0tc2RrLXZlcnNpb249MzQgLURhbmRyb2lkLXN0dWI9dHJ1ZSAtRGFuZHJvaWQtc3RyaWN0PWZhbHNlIFwKICAgICAgIC1EYW5kcm9pZC1saWJiYWNrdHJhY2U9ZGlzYWJsZWQgXAogICAgICAgLUR2dWxrYW4tZHJpdmVycz1hbWQgLURnYWxsaXVtLWRyaXZlcnM9IC1EdnVsa2FuLWxheWVycz0gLUR0b29scz0gXApAQCAtODIsNiArODYsOCBAQCBpZiBbICEgLWYgIiRCVUlMRC9idWlsZC5uaW5qYSIgXTsgdGhlbgogICAgICAgLURnbHg9ZGlzYWJsZWQgLURnYm09ZGlzYWJsZWQgLURlZ2w9ZGlzYWJsZWQgLURnbGVzMT1kaXNhYmxlZCAtRGdsZXMyPWRpc2FibGVkIFwKICAgICAgIC1EYWxsb3ctZmFsbGJhY2stZm9yPWxpYmRybSxwZXJmZXR0byAtLWZvcmNlLWZhbGxiYWNrLWZvcj1leHBhdCxsaWJkcm0semxpYiBcCiAgICAgICAtRGxpYmRybTpkZWZhdWx0X2xpYnJhcnk9c3RhdGljIC1EZXhwYXQ6ZGVmYXVsdF9saWJyYXJ5PXN0YXRpYyAtRHpsaWI6ZGVmYXVsdF9saWJyYXJ5PXN0YXRpYyBcCisgICAgICAke1BHT19HRU46KyItRGNfbGlua19hcmdzPVsnLWZwcm9maWxlLWdlbmVyYXRlJ10ifSBcCisgICAgICAke1BHT19HRU46KyItRGNwcF9saW5rX2FyZ3M9Wyctc3RhdGljLWxpYnN0ZGMrKycsJy1mcHJvZmlsZS1nZW5lcmF0ZSddIn0gXAogICAgICAgJExUTyAiLURjX2FyZ3M9WyRGTEFHU10iICItRGNwcF9hcmdzPVskRkxBR1NdIgogZmkKIApkaWZmIC0tZ2l0IGEvc3JjL2FtZC9jb21tb24vYWNfc2hhZGVyX3V0aWwuYyBiL3NyYy9hbWQvY29tbW9uL2FjX3NoYWRlcl91dGlsLmMKaW5kZXggMjVmY2QyNS4uYTVkYjU5MyAxMDA2NDQKLS0tIGEvc3JjL2FtZC9jb21tb24vYWNfc2hhZGVyX3V0aWwuYworKysgYi9zcmMvYW1kL2NvbW1vbi9hY19zaGFkZXJfdXRpbC5jCkBAIC0xMDQ3LDcgKzEwNDcsOCBAQCBhY19jb21wdXRlX3NjcmF0Y2hfd2F2ZXNpemUoY29uc3Qgc3RydWN0IHJhZGVvbl9pbmZvICppbmZvLCB1aW50MzJfdCBieXRlc19wZXJfdwogICAgICogT24gR0ZYMTErLCB0aGlzIGlzIGV4YWN0bHkgInw9IEFNRF9NRU1DSEFOTkVMX0lOVEVSTEVBVkVfQllURVMiLgogICAgICovCiAgICBpZiAoYnl0ZXNfcGVyX3dhdmUpCi0gICAgICBieXRlc19wZXJfd2F2ZSB8PSBpbmZvLT5zY3JhdGNoX3dhdmVzaXplX2dyYW51bGFyaXR5OworICAgICAgYnl0ZXNfcGVyX3dhdmUgPSBhbGlnbihieXRlc19wZXJfd2F2ZSwgaW5mby0+c2NyYXRjaF93YXZlc2l6ZV9ncmFudWxhcml0eSkgfAorICAgICAgICAgICAgICAgICAgICAgICBpbmZvLT5zY3JhdGNoX3dhdmVzaXplX2dyYW51bGFyaXR5OwogCiAgICByZXR1cm4gYnl0ZXNfcGVyX3dhdmU7CiB9CmRpZmYgLS1naXQgYS9zcmMvYW1kL3Z1bGthbi9yYWR2X2NtZF9idWZmZXIuYyBiL3NyYy9hbWQvdnVsa2FuL3JhZHZfY21kX2J1ZmZlci5jCmluZGV4IDQxNGRkZTMuLjRjMzVjZTIgMTAwNjQ0Ci0tLSBhL3NyYy9hbWQvdnVsa2FuL3JhZHZfY21kX2J1ZmZlci5jCisrKyBiL3NyYy9hbWQvdnVsa2FuL3JhZHZfY21kX2J1ZmZlci5jCkBAIC0xNTg1Niw2ICsxNTg1NiwxMCBAQCByYWR2X3hjbGlwc2VfZW1pdF9tZXNoX2RyYXdfaW5kaXJlY3Qoc3RydWN0IHJhZHZfY21kX2J1ZmZlciAqY21kX2J1ZmZlciwgdWludDY0XwogICAgfQogCiAgICBjbWRfYnVmZmVyLT5zdGF0ZS51c2VzX2RyYXdfaW5kaXJlY3QgPSB0cnVlOworCisgICAvKiBBIGRyYXcgd2FzIGVtaXR0ZWQ6IGEgbGF0ZXIgVlMvUFMgd2FpdCBhbmQgQ0IvREIgZmx1c2ggbXVzdCBub3QgYmUgc2tpcHBlZC4gKi8KKyAgIGNtZF9idWZmZXItPnN0YXRlLnJiX2NsZWFuID0gZmFsc2U7CisgICBjbWRfYnVmZmVyLT5zdGF0ZS5wc19pZGxlID0gZmFsc2U7CiB9CiAKIC8qIENvbnZlcnQgdGhlIGFwcGxpY2F0aW9uJ3MgY29tbWFuZHMuIFJldHVybnMgdGhlIGFkZHJlc3Mgb2YgdGhlIDE2LWJ5dGUgcmVjb3Jkcy4gKi8KQEAgLTE3ODQ5LDYgKzE3ODUzLDI2IEBAIHJhZHZfZ2V0X2RzdF9hY2Nlc3NfZmx1c2goc3RydWN0IHJhZHZfY21kX2J1ZmZlciAqY21kX2J1ZmZlciwgVmtQaXBlbGluZVN0YWdlRmxhCiAgICByZXR1cm4gcmFkdl9kc3RfYWNjZXNzX2ZsdXNoKGNtZF9idWZmZXIsIGRzdF9zdGFnZV9tYXNrLCBkc3RfYWNjZXNzX21hc2ssIGRzdDNfZmxhZ3MsIGltYWdlLCByYW5nZSk7CiB9CiAKKy8qIExpbGVvcywgZXhwZXJpbWVudGFsIGFuZCBvZmYgYnkgZGVmYXVsdDoga2VlcCBMMiBhY3Jvc3MgcHVyZSBjb21wdXRlLXRvLWNvbXB1dGUgYmFycmllcnMuCisgKiBSQURWX0xJTEVPU19MMlNLSVA9MSBvciBkZWJ1Zy5saWxlb3NfbDJza2lwPTEgdHVybnMgaXQgb24uICovCitzdGF0aWMgYm9vbAorbGlsZW9zX2wyc2tpcCh2b2lkKQoreworICAgc3RhdGljIGludCBjYWNoZWQgPSAtMTsKKworICAgaWYgKGNhY2hlZCA8IDApIHsKKyAgICAgIGNvbnN0IGNoYXIgKmUgPSBnZXRlbnYoIlJBRFZfTElMRU9TX0wyU0tJUCIpOworICAgICAgaW50IG9uID0gZSAmJiBlWzBdID09ICcxJzsKKyNpZmRlZiBfX0FORFJPSURfXworICAgICAgY2hhciB2W1BST1BfVkFMVUVfTUFYXSA9IHswfTsKKyAgICAgIGlmICghb24pCisgICAgICAgICBvbiA9IF9fc3lzdGVtX3Byb3BlcnR5X2dldCgiZGVidWcubGlsZW9zX2wyc2tpcCIsIHYpID4gMCAmJiB2WzBdID09ICcxJzsKKyNlbmRpZgorICAgICAgY2FjaGVkID0gb247CisgICB9CisgICByZXR1cm4gY2FjaGVkOworfQorCiBzdGF0aWMgdm9pZAogcmFkdl9iYXJyaWVyKHN0cnVjdCByYWR2X2NtZF9idWZmZXIgKmNtZF9idWZmZXIsIHVpbnQzMl90IGRlcF9jb3VudCwgY29uc3QgVmtEZXBlbmRlbmN5SW5mbyAqZGVwX2luZm9zLAogICAgICAgICAgICAgIGVudW0gcmdwX2JhcnJpZXJfcmVhc29uIHJlYXNvbikKQEAgLTE3OTI1LDYgKzE3OTQ5LDEzIEBAIHJhZHZfYmFycmllcihzdHJ1Y3QgcmFkdl9jbWRfYnVmZmVyICpjbWRfYnVmZmVyLCB1aW50MzJfdCBkZXBfY291bnQsIGNvbnN0IFZrRGVwCiAgICBpZiAoaGFzX2ltYWdlX3RyYW5zaXRpb25zIHx8CiAgICAgICAgKGRzdF9zdGFnZV9tYXNrICE9IFZLX1BJUEVMSU5FX1NUQUdFXzJfQk9UVE9NX09GX1BJUEVfQklUICYmIGRzdF9zdGFnZV9tYXNrICE9IFZLX1BJUEVMSU5FX1NUQUdFXzJfTk9ORSkpCiAgICAgICByYWR2X3N0YWdlX2ZsdXNoKGNtZF9idWZmZXIsIHNyY19zdGFnZV9tYXNrLCBkc3Rfc3RhZ2VfbWFzayk7CisgICAvKiBTaGFkZXJzIG9uIGJvdGggc2lkZXMgcmVhZCBhbmQgd3JpdGUgdGhyb3VnaCBMMiwgc28gaXQgY2FuIHN0YXkgdmFsaWQuICovCisgICBpZiAoIWhhc19pbWFnZV90cmFuc2l0aW9ucyAmJiBzcmNfc3RhZ2VfbWFzayA9PSBWS19QSVBFTElORV9TVEFHRV8yX0NPTVBVVEVfU0hBREVSX0JJVCAmJgorICAgICAgIGRzdF9zdGFnZV9tYXNrID09IFZLX1BJUEVMSU5FX1NUQUdFXzJfQ09NUFVURV9TSEFERVJfQklUICYmIGxpbGVvc19sMnNraXAoKSkgeworICAgICAgc3JjX2ZsdXNoX2JpdHMgJj0gfkFDX0JBUlJJRVJfSU5WX0wyOworICAgICAgZHN0X2ZsdXNoX2JpdHMgJj0gfkFDX0JBUlJJRVJfSU5WX0wyOworICAgfQorCiAgICBjbWRfYnVmZmVyLT5zdGF0ZS5mbHVzaF9iaXRzIHw9IHNyY19mbHVzaF9iaXRzOwogCiAgICByYWR2X2dhbmdfYmFycmllcihjbWRfYnVmZmVyLCBzcmNfc3RhZ2VfbWFzaywgMCk7CmRpZmYgLS1naXQgYS9zcmMvYW1kL3Z1bGthbi9yYWR2X3F1ZXVlLmMgYi9zcmMvYW1kL3Z1bGthbi9yYWR2X3F1ZXVlLmMKaW5kZXggMjYxYjQ4ZS4uYTkxN2M2MSAxMDA2NDQKLS0tIGEvc3JjL2FtZC92dWxrYW4vcmFkdl9xdWV1ZS5jCisrKyBiL3NyYy9hbWQvdnVsa2FuL3JhZHZfcXVldWUuYwpAQCAtMjA5NywxMSArMjA5Nyw1MCBAQCByYWR2X3JlcG9ydF9ncHV2bV9mYXVsdChzdHJ1Y3QgcmFkdl9kZXZpY2UgKmRldmljZSkKIAogc3RhdGljIFZrUmVzdWx0IHJhZHZfcXVldWVfc3VibWl0X3RpbWVkKHN0cnVjdCB2a19xdWV1ZSAqdnF1ZXVlLCBzdHJ1Y3QgdmtfcXVldWVfc3VibWl0ICpzdWJtaXNzaW9uKTsKIAorI2lmZGVmIExJTEVPU19QR09fR0VOCisjaW5jbHVkZSA8c3RkaW8uaD4KKyNpbmNsdWRlIDxzdHJpbmcuaD4KKyNpbmNsdWRlIDx1bmlzdGQuaD4KKyNpbmNsdWRlICJ1dGlsL3VfYXRvbWljLmgiCisKK2V4dGVybiBpbnQgX19sbHZtX3Byb2ZpbGVfd3JpdGVfZmlsZSh2b2lkKTsKK2V4dGVybiB2b2lkIF9fbGx2bV9wcm9maWxlX3NldF9maWxlbmFtZShjb25zdCBjaGFyICopOworCitzdGF0aWMgdm9pZAorbGlsZW9zX3Bnb190aWNrKHZvaWQpCit7CisgICBzdGF0aWMgaW50IGNvdW50OworICAgc3RhdGljIGNoYXIgcGF0aFsyNTZdOworICAgaWYgKHBfYXRvbWljX2luY19yZXR1cm4oJmNvdW50KSAlIDEwMDApCisgICAgICByZXR1cm47CisKKyAgIGNoYXIgcGtnWzEyOF0gPSB7MH07CisgICBGSUxFICpmID0gZm9wZW4oIi9wcm9jL3NlbGYvY21kbGluZSIsICJyIik7CisgICBpZiAoIWYpCisgICAgICByZXR1cm47CisgICBzaXplX3QgbiA9IGZyZWFkKHBrZywgMSwgc2l6ZW9mKHBrZykgLSAxLCBmKTsKKyAgIGZjbG9zZShmKTsKKyAgIGlmICghbikKKyAgICAgIHJldHVybjsKKyAgIGNoYXIgKmNvbG9uID0gc3RyY2hyKHBrZywgJzonKTsKKyAgIGlmIChjb2xvbikKKyAgICAgICpjb2xvbiA9IDA7CisKKyAgIHNucHJpbnRmKHBhdGgsIHNpemVvZihwYXRoKSwgIi9zZGNhcmQvQW5kcm9pZC9kYXRhLyVzL2ZpbGVzL2xpbGVvcy0lZC5wcm9mcmF3IiwgcGtnLCAoaW50KWdldHBpZCgpKTsKKyAgIF9fbGx2bV9wcm9maWxlX3NldF9maWxlbmFtZShwYXRoKTsKKyAgIHVubGluayhwYXRoKTsgLyogZXZlcnkgd3JpdGUgaXMgY3VtdWxhdGl2ZSAqLworICAgX19sbHZtX3Byb2ZpbGVfd3JpdGVfZmlsZSgpOworfQorI2VuZGlmCisKIC8qIFtDUFVTSEFSRV0gd3JhcHBlciwgc28gZXZlcnkgZXhpdCBvZiByYWR2X3F1ZXVlX3N1Ym1pdF90aW1lZCBpcyB0aW1lZC4gKi8KIHN0YXRpYyBWa1Jlc3VsdAogcmFkdl9xdWV1ZV9zdWJtaXQoc3RydWN0IHZrX3F1ZXVlICp2cXVldWUsIHN0cnVjdCB2a19xdWV1ZV9zdWJtaXQgKnN1Ym1pc3Npb24pCiB7CiAgICBSQURWX0NQVV9UMCgpOworI2lmZGVmIExJTEVPU19QR09fR0VOCisgICBsaWxlb3NfcGdvX3RpY2soKTsKKyNlbmRpZgogICAgY29uc3QgaW50NjRfdCB4cHJvZl90MCA9IHVfeGNsaXBzZV9wcm9mX2FjdGl2ZSgpID8gb3NfdGltZV9nZXRfbmFubygpIDogMDsKICAgIGNvbnN0IFZrUmVzdWx0IHIgPSByYWR2X3F1ZXVlX3N1Ym1pdF90aW1lZCh2cXVldWUsIHN1Ym1pc3Npb24pOwogICAgaWYgKHhwcm9mX3QwKQo= | base64 -d > /tmp/all.patch
+          git apply /tmp/all.patch
           echo ZGlmZiAtLWdpdCBhL3NyYy9hbWQvdnVsa2FuL3JhZHZfY21kX2J1ZmZlci5jIGIvc3JjL2FtZC92dWxrYW4vcmFkdl9jbWRfYnVmZmVyLmMKaW5kZXggNDE0ZGRlMy4uMTIzYWY3ZiAxMDA2NDQKLS0tIGEvc3JjL2FtZC92dWxrYW4vcmFkdl9jbWRfYnVmZmVyLmMKKysrIGIvc3JjL2FtZC92dWxrYW4vcmFkdl9jbWRfYnVmZmVyLmMKQEAgLTgyNzksNyArODI3OSw3IEBAIHJhZHZfeGNsaXBzZV96cHBfa2luZHMoY29uc3Qgc3RydWN0IHJhZHZfcGh5c2ljYWxfZGV2aWNlICpwZGV2KQogICAgcmV0dXJuIHY7CiB9CiAKLS8qIFhjbGlwc2U6IGZvcmNlZCBWUlMgaXMgb2ZmIGJ5IGRlZmF1bHQ7IFJBRFZfWENMSVBTRV9WUlM9MngxfDJ4MnxvZmYgLyBkZWJ1Zy5yYWR2X3hjbGlwc2VfdnJzIG1ha2VzCisvKiBYY2xpcHNlOiBmb3JjZWQgVlJTIGlzIG9mZiBieSBkZWZhdWx0IGV4Y2VwdCBvbiB0aGUgNTMwIGluIHRoaXMgYnVpbGQ7IFJBRFZfWENMSVBTRV9WUlM9MngxfDJ4MnxvZmYgLyBkZWJ1Zy5yYWR2X3hjbGlwc2VfdnJzIG1ha2VzCiAgKiBkZXB0aC10ZXN0ZWQgM0QgZHJhd3Mgc2hhZGUgYXQgdGhhdCByYXRlLiBBbiBleHBlbnNpdmUgZGVwdGgtdGVzdGVkIHNoYWRlciB0YWtlcyAyOCUgKDk2MCkgdG8gNjYlCiAgKiAoNTUwKSBsZXNzIHRpbWUgYXQgMngyLCBhbmQgY2hlYXAgcGFzc2VzIHN0YXkgd2l0aGluIGEgZmV3IHBlcmNlbnQuIDF4MiBpcyByZWZ1c2VkOiBpdCBsb3NlcyB0aGUgWlBQIHdpbgogICogb24gYSBHLWJ1ZmZlciAoMC40NSB0byAwLjc2IG1zIG9uIHRoZSA1MzApLiBSQURWX0ZPUkNFX1ZSUyBkb2VzIG5vdGhpbmcgb24gdGhlIDUzMCwgc28gdGhpcyBwcm9ncmFtcwpAQCAtODI5Nyw2ICs4Mjk3LDkgQEAgcmFkdl94Y2xpcHNlX3Zyc19yYXRlKGNvbnN0IHN0cnVjdCByYWR2X3BoeXNpY2FsX2RldmljZSAqcGRldikKICNlbmRpZgogICAgICAgY29uc3QgdW5zaWduZWQgbW9kZWwgPSBwZGV2LT5pbmZvLnhjbGlwc2VfbW9kZWw7CiAgICAgICB2ID0gMDsKKyAgICAgIC8qIFBlcmZvcm1hbmNlIGJ1aWxkOiAyeDIgYnkgZGVmYXVsdCBvbiB0aGUgNTMwOyAib2ZmIiByZXN0b3JlcyBmdWxsIHJhdGUuICovCisgICAgICBpZiAobW9kZWwgPT0gQUNfWENMSVBTRV81MzAgJiYgIShlICYmIGVbMF0pKQorICAgICAgICAgZSA9ICIyeDIiOwogICAgICAgaWYgKG1vZGVsICE9IEFDX1hDTElQU0VfTk9ORSAmJiBlICYmIGVbMF0pCiAgICAgICAgICB2ID0gZVswXSA9PSAnMicgJiYgZVsxXSA9PSAneCcgPyAoZVsyXSA9PSAnMicgPyAzIDogZVsyXSA9PSAnMScgPyAxIDogMCkgOiAwOwogICAgfQo= | base64 -d > /tmp/2.patch
-
           git apply --check /tmp/2.patch
 
+      - name: Use my PGO recording
+        if: inputs.mode == 'normal'
+        run: |
+          if compgen -G "mine/pgo-a55/*.profraw" > /dev/null; then
+            "${{ steps.ndk.outputs.ndk-path }}/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-profdata" \
+              merge -o pgo/radv.profdata mine/pgo-a55/*.profraw
+            echo "PGO: using the A55 recording"
+          else
+            echo "PGO: using the upstream profile"
+          fi
+
+      - name: Build recording driver
+        if: inputs.mode == 'record'
+        run: |
+          sed -i "s/'RADV Xclipse (/'Lileos Xclipse530 RECORD (/" android/package.py
+          PGO_GEN=1 ./build.sh "${{ steps.ndk.outputs.ndk-path }}"
+          mkdir out
+          mv dist/*.zip out/radv-xclipse530-record.zip
+
       - name: Build full-resolution driver
+        if: inputs.mode == 'normal'
         run: |
           sed -i "s/'RADV Xclipse (/'Lileos Xclipse530 (/" android/package.py
           ./build.sh "${{ steps.ndk.outputs.ndk-path }}"
@@ -57,11 +73,26 @@ jobs:
           mv dist/*.zip out/radv-xclipse530-perf.zip
 
       - name: Build VRS 2x2 driver
+        if: inputs.mode == 'normal'
         run: |
           git apply /tmp/2.patch
           sed -i "s/'Lileos Xclipse530 (/'Lileos Xclipse530 VRS2x2 (/" android/package.py
           ./build.sh "${{ steps.ndk.outputs.ndk-path }}"
           mv dist/*.zip out/radv-xclipse530-perf-vrs.zip
+
+      - name: Build TURBO driver (experimental)
+        if: inputs.mode == 'normal'
+        run: |
+          git apply -R /tmp/2.patch
+          sed -i '/^radv_xclipse_ngg_reuse_depth(void)/,/^}/ s/int n = -1;/int n = 30;/' src/amd/vulkan/radv_cmd_buffer.c
+          grep -q 'int n = 30;' src/amd/vulkan/radv_cmd_buffer.c
+          sed -i 's/mp16 = v > 0;/mp16 = v != 0;/' src/amd/vulkan/radv_shader.c
+          grep -q 'mp16 = v != 0;' src/amd/vulkan/radv_shader.c
+          sed -i "s/cached = on;/cached = !(__system_property_get(\"debug.lileos_l2skip\", v) > 0 \&\& v[0] == '0');/" src/amd/vulkan/radv_cmd_buffer.c
+          grep -q "v\[0\] == '0');" src/amd/vulkan/radv_cmd_buffer.c
+          sed -i "s/'Lileos Xclipse530 VRS2x2 (/'Lileos Xclipse530 TURBO (/" android/package.py
+          ./build.sh "${{ steps.ndk.outputs.ndk-path }}"
+          mv dist/*.zip out/radv-xclipse530-turbo.zip
 
       - uses: actions/upload-artifact@v4
         with:
